@@ -1,4 +1,4 @@
-name: Acquisition Runtime Tests
+name: Acquisition Runtime and Skill Package Tests
 
 on:
   push:
@@ -9,6 +9,28 @@ on:
       - main
 
 jobs:
+  skill-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Regenerate native packages
+        run: python scripts/build_skill_packages.py
+      - name: Check generated files are committed
+        run: git diff --exit-code
+      - name: Validate skill packages
+        run: python -m unittest discover -s tests -v
+      - name: Upload Manus skill archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: acquisition-engine-manus-skill
+          path: dist/acquisition-engine.skill
+          if-no-files-found: error
+
   runtime-tests:
     runs-on: ubuntu-latest
     steps:
@@ -18,7 +40,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run unit tests
+      - name: Run runtime unit tests
         run: python -m unittest discover -s tests/runtime -v
       - name: Validate CLI is runnable
         run: python runtime/acquisition_runtime.py --help

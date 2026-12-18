@@ -16,20 +16,29 @@ defaults:
   retain_source_provenance: true
   global_suppression_list: ./private/suppression.csv
 
+discovery:
+  mode: agent_native_or_manual
+  preferred_sources: [official_business_websites, public_directories_with_permitted_access, user_provided_lists]
+  paid_data_providers_allowed: false
+  apify_frozen: true
+
 providers:
+  # Frozen: do not configure or call Apify in the MVP.
   apify:
     enabled: false
-    token_env: APIFY_TOKEN
+    status: frozen
+    reason: "Deferred until explicitly requested and separately approved."
   email_verification:
     enabled: false
+    status: optional_deferred
     api_key_env: EMAIL_VERIFICATION_API_KEY
   email:
     enabled: false
     provider: null
     credentials_env_prefix: OUTREACH_EMAIL_
   llm:
-    provider: user_selected
-    api_key_env: LLM_API_KEY
+    provider: agent_native
+    api_key_required: false
 
 workspaces:
   # Add one entry per business. Never put secrets or real prospect data here.

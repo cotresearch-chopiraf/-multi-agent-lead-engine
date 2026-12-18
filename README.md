@@ -15,24 +15,38 @@ Customer and workforce workflows share discovery, evidence, verification, qualif
 
 ## Repository structure
 
-- `skills/packs/acquisition-engine/`: shared acquisition workflow plus workforce/talent sourcing.
+- `skills/packs/acquisition-engine/`: canonical shared acquisition workflow plus workforce/talent sourcing.
+- `.agents/skills/`: generated native Codex project skills.
+- `.claude/skills/`: generated native Claude Code project skills.
 - `skills/packs/lead-generation/`: existing customer/business prospecting skills retained for compatibility.
 - `skills/core/`: minimal agent working method and supporting general capabilities.
 - `schemas/`: structured record contracts.
 - `runtime/`: dependency-free validation, deduplication, CSV export, and separate funnel summaries for records produced by the host agent.
-- `config/`: safe example configuration.
+- `scripts/build_skill_packages.py`: regenerates native skill folders and builds the Manus `.skill` archive.
 - `integrations/`: optional provider notes and status.
-- `adapters/`: host-specific usage guidance.
-- `docs/`: architecture, data model, safety, and roadmap.
+- `adapters/`: host-specific usage and import guidance.
+- `docs/`: architecture, data model, safety, and platform compatibility.
 - `templates/`: blank reusable campaign and workspace templates.
 
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).
-2. Read [Acquisition Engine skill pack](skills/packs/acquisition-engine/README.md).
+2. Read the [Acquisition Engine skill pack](skills/packs/acquisition-engine/README.md).
 3. Select the customer or workforce path for the current campaign.
 4. Load only the skills needed for that acquisition run.
 5. Keep each business workspace and campaign isolated.
+
+## Platform packages
+
+Canonical acquisition instructions are maintained once under `skills/packs/acquisition-engine/`. Native Codex and Claude Code folders are generated from those sources; the Manus package is built as `dist/acquisition-engine.skill`.
+
+```bash
+python scripts/build_skill_packages.py
+python -m unittest discover -s tests -v
+python -m unittest discover -s tests/runtime -v
+```
+
+See [platform adapters](adapters/README.md) and the [compatibility matrix](docs/agent-compatibility.md). A portable skill is not itself a browser, CRM, or messaging integration; each host must supply and verify its own tools.
 
 ## Cost and provider policy
 

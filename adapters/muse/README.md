@@ -1,42 +1,19 @@
-# Muse Adapter — Acquisition Engine
+# Muse Adapter
 
-## Purpose
+This adapter targets **Meta Muse, the personal AI assistant**, while documenting the separate Muse Code developer product.
 
-This adapter explains how to use this repository as a specialist acquisition capability inside Muse. It supports only:
+## Meta Muse app
 
-- Customer acquisition: finding and qualifying organizations, buyers, distributors, partners, and business contacts.
-- Workforce acquisition: finding and researching professionals for a defined role or capability need.
+- Meta documents its app skills as built-in capabilities, not as arbitrary user-installed `SKILL.md` packages.
+- Muse supports Markdown uploads and file/artifact workflows.
+- Use [MUSE-ACQUISITION-PLAYBOOK.md](MUSE-ACQUISITION-PLAYBOOK.md) as the single-file handoff. Upload it to a Muse conversation or Library and ask Muse to use it as its operating reference.
+- Do not claim permanent skill installation unless Muse confirms a supported mechanism.
+- Verify search, page-reading, export, persistence, and connector capabilities in the actual Muse session.
 
-It is not a universal assistant and does not require a personal user profile or onboarding interview.
+## Muse Code
 
-## Important compatibility status
+Muse Code is a separate developer agent. It supports project and user skill roots and documents a native `.agents/skills/<skill-id>/SKILL.md` layout. See [IMPORT.md](IMPORT.md) for the distinction and official commands.
 
-The repository contains portable Markdown skills. The repository alone cannot prove that a particular Muse version can import this folder, discover these skills automatically, or expose the tools needed to execute them.
+## Important
 
-**Import compatibility: UNVERIFIED.** Do not describe the pack as installed until Muse itself confirms that it has loaded the skills. Do not assume a slash-command format, plugin API, MCP support, browser, shell, persistent storage, or a particular skills directory.
-
-Use `IMPORT.md` to check the host's actual import mechanism. If Muse accepts Markdown skill files, load the pack entry point and the selected specialist skills. If Muse requires another manifest or packaging format, convert only after obtaining a real example or official format specification.
-
-## Runtime entry point
-
-1. Load `AGENTS.md`.
-2. Load `skills/packs/acquisition-engine/README.md`.
-3. Load `skills/packs/acquisition-engine/EXECUTION-CONTRACT.md`.
-4. Load `skills/packs/acquisition-engine/acquisition-orchestrator/SKILL.md`.
-5. Select the customer or workforce path from the user's request.
-6. Load only the specialist skills required for that path.
-7. Follow the tool-discovery and execution contract before claiming research has been performed.
-
-## What the host agent must have
-
-At minimum, the host needs a permitted way to search public information and read the resulting pages. To complete the full workflow it also needs a way to create or update structured files/records (or return downloadable structured output).
-
-Email, messaging, CRM, paid data providers, and automated contact are optional capabilities, not prerequisites for research. Sending remains disabled unless the user explicitly approves the campaign, audience, channel, and action.
-
-If a capability is missing, complete the portions that are possible and state the exact blocker. Never simulate a search, invent results, or claim an unavailable integration exists.
-
-## Cost and safety
-
-Apify and paid scraping APIs are frozen for this MVP. Do not request tokens, activate trials, run paid services, or substitute another paid provider without explicit approval. Use only host-native tools already available, permitted public sources, official websites, and user-provided files.
-
-Public visibility is not consent to contact. Respect source terms, privacy rules, data minimization, opt-outs, and access controls.
+A playbook is instructions, not an integration. Tool availability and end-to-end execution must be verified in the target host. Apify and paid scraping services remain disabled.

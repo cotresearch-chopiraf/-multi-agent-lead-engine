@@ -1,38 +1,32 @@
-# Multi-Agent Lead Engine
+# Universal Multi-Agent Skills
 
-A vendor-neutral, modular toolkit for ethical B2B prospect research, lead qualification, outreach preparation, CRM workflows, and campaign analytics.
+A vendor-neutral collection of reusable AI-agent skills for working with a user across many kinds of projects. The core skills are domain-independent: they help an agent understand the user, discover projects, research, plan, create, analyze, troubleshoot, execute authorized work, and preserve knowledge.
 
-## Design goals
-- Reuse the same business logic across Muse AI, ChatGPT, Claude Code, Codex, and other agents.
-- Keep skills portable: Markdown instructions, JSON/YAML contracts, and optional small scripts.
-- Separate discovery, qualification, outreach, and sales operations.
-- Default to research/draft-only. No real message is sent without explicit campaign approval.
-- Keep each business, campaign, data source, and credential isolated.
-- Start with free/native capabilities and local tools; paid APIs are optional, disabled, and excluded from the MVP.
+The repository may also contain optional specialist skill packs. These are never assumed to describe the user or their projects, and must only be loaded when the user's current task requires them.
 
-## Status
-**Foundation / MVP specification.** Provider integrations are optional. The Apify integration is explicitly frozen and disabled; the MVP must not require an Apify subscription, API token, or paid scraping actor.
+## Core principles
+- Assume a new agent knows nothing about the user or previous conversations.
+- Learn the user's working preferences progressively; do not invent profile details.
+- Discover each project from the user's explanation and keep projects separate.
+- Use only relevant skills for the current task; do not load or apply every skill automatically.
+- Distinguish facts, assumptions, recommendations, and approved decisions.
+- Be honest about tool access and what was actually completed.
+- Research and draft freely within available permissions; obtain explicit approval before external or irreversible actions.
+- Keep the core skills portable across Muse, ChatGPT, Claude Code, Codex, and other agents, subject to each host's actual import format and capabilities.
 
-## Repository map
-- `skills/`: portable task skills. Each skill has a `SKILL.md` with purpose, inputs, workflow, outputs, guardrails, and acceptance checks.
-- `adapters/`: instructions for agent environments.
-- `schemas/`: portable data contracts.
-- `templates/`: campaign and outreach templates.
-- `config/`: safe example configuration only.
-- `docs/`: architecture, security, setup, and roadmap.
+## Repository structure
+- `skills/core/`: domain-independent skills intended for regular use across projects.
+- `skills/packs/`: optional specialist skills for particular types of work.
+- `adapters/`: host-specific usage guidance.
+- `templates/`: blank reusable templates; never treat examples as user facts.
+- `docs/`: architecture, safety, and compatibility guidance.
 
-## Quick start
-1. Read [Architecture](docs/architecture.md), [Safety](docs/safety.md), and [Provider policy](docs/provider-policy.md).
-2. Copy `config/example.yaml` to a private local config; never commit credentials.
-3. Define one business profile and one campaign using `templates/business-profile.yaml` and `templates/campaign.yaml`.
-4. Use agent-native web research, approved free sources, or user-provided business lists for discovery.
-5. Run qualification in research-only mode and review message drafts manually.
-
-## Agent compatibility
-Start with [AGENTS.md](AGENTS.md). For Claude Code, Codex, ChatGPT, and Muse-specific setup notes see `adapters/`. Not every agent can execute every integration; an agent must have the required connector, local runtime, or tool.
+## First use
+1. Read [AGENTS.md](AGENTS.md).
+2. Read [Core skill catalog](skills/README.md).
+3. Start with `skills/core/user-onboarding/SKILL.md` if no user profile has been confirmed.
+4. When the user introduces a project, use `skills/core/project-discovery/SKILL.md`.
+5. Select only the skills needed for the task.
 
 ## Important
-This toolkit does not promise a fixed number of leads, verified contacts, replies, or sales. Respect platform terms, applicable privacy/marketing laws, opt-outs, and provider rate limits. Publicly visible contact details are not automatically permission for marketing.
-
-## License
-MIT. See [LICENSE](LICENSE).
+These files are portable skill instructions, not proof of native installation or executable integrations. Each agent must follow its own documented skill-import process. Never claim installation unless the host confirms it. Optional providers and paid services must not be activated without explicit user approval.

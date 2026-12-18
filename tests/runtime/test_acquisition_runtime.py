@@ -38,6 +38,16 @@ class RuntimeTests(unittest.TestCase):
         candidate["workforce_fit"] = {"skills": ["Python"]}
         self.assertEqual(runtime.validate_record(candidate), [])
 
+    def test_rejects_malformed_enums_and_timezone_naive_timestamps(self):
+        bad = record(target_type=["customer"], status=["verified"], created_at="2026-12-18T10:00:00")
+        errors = runtime.validate_record(bad)
+        self.assertTrue(any("target_type must be customer or workforce" in e for e in errors))
+        self.assertTrue(any("unsupported lifecycle status" in e for e in errors))
+        self.assertTrue(any("ISO-8601 datetime" in e for e in errors))
+
+    def test_accepts_legacy_lead_lifecycle_stages(self):
+        self.assertEqual(runtime.validate_record(record(status="enriched")), [])
+
     def test_rejects_missing_provenance(self):
         self.assertTrue(any("sources must be a non-empty array" in e
                             for e in runtime.validate_record(record(sources=[]))))

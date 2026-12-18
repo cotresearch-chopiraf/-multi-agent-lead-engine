@@ -1,58 +1,86 @@
 ---
 name: acquisition-orchestrator
-description: Coordinate customer prospecting and workforce sourcing through one evidence-backed acquisition lifecycle.
-version: 1.0.0
+description: Coordinate and execute customer prospecting or workforce sourcing using the tools actually available to the host agent.
+version: 1.1.0
 mode: portable
 ---
 
 # Acquisition Orchestrator
 
 ## Purpose
-Coordinate a reusable acquisition workflow for customer-side prospects and workforce-side candidates across separate campaigns and workspaces.
 
-## Required context
-- Current workspace/project identifier.
-- Campaign target type: `customer` or `workforce`.
-- For customer campaigns: confirmed offer, ideal customer profile, geography, and exclusions.
-- For workforce campaigns: confirmed role/capability, job-related requirements, geography/work mode, and exclusions.
-- Available tools/sources and their permitted use.
-- Approved qualification criteria and engagement policy.
+Run the complete acquisition workflow for customer-side prospects or workforce candidates. This skill is an execution coordinator, not merely a checklist or planning assistant.
 
-If a required item is missing and materially blocks discovery or qualification, ask one focused question. Do not conduct general onboarding or request a user profile. Do not infer project details from repository examples.
+## Trigger
 
-## Workflow
-1. Identify the target type and keep it explicit throughout the run.
-2. Read only the relevant workspace and campaign files.
-3. Create a source plan with source, access method, expected fields, terms/constraints, and limitations.
-4. Discover organizations or professional candidates using only available, permitted sources.
-5. Normalize records and preserve source URL, observation time, and evidence.
-6. Enrich and verify records; unknown values remain unknown.
-7. Apply the target-specific qualification rubric. Do not invent weights, thresholds, or disqualifiers.
-8. Prepare recommended next actions and personalized drafts.
-9. Route all external contact and consequential decisions through human approval.
-10. Record lifecycle events in the correct target-specific pipeline.
-11. Report discovered, researched, verified, qualified, reviewed, contacted (only if confirmed), replies, conversions, exclusions, and limitations.
+Use when the user asks to find, source, research, qualify, organize, or prepare engagement with customers, companies, buyers, distributors, partners, employees, contractors, freelancers, specialists, or other professional talent.
+
+## Required reading
+
+Read `skills/packs/acquisition-engine/README.md` and `skills/packs/acquisition-engine/EXECUTION-CONTRACT.md`. Then load only the relevant specialist skills.
+
+## Inputs
+
+Use the user's current prompt and relevant supplied workspace files. Extract the objective, target type, offer or role, geography, essential criteria, exclusions, quantity/research depth, and contact permissions.
+
+Do not require a workspace ID or campaign ID; create them internally when absent. Do not require onboarding or a personal profile. Ask one focused question only if a missing fact materially blocks correct or lawful execution.
+
+## Execution sequence
+
+1. **Classify:** choose `customer`, `workforce`, or explicitly requested `both`. If both, create two separate campaigns and pipelines.
+2. **Inspect tools:** determine which actual search, page-reading, file, export, storage, and contact tools are available. Do not assume a tool exists because a skill mentions it.
+3. **Resolve brief:** use supplied facts; distinguish confirmed requirements from assumptions and unknowns. Never invent an offer, role condition, budget, qualification threshold, or contact permission.
+4. **Plan sources:** choose permitted official/public sources and search queries appropriate to the field and geography. State access limitations.
+5. **Discover:** perform searches with available tools. If search is unavailable, stop the discovery claim and report the exact missing capability.
+6. **Research:** open relevant source pages. Capture source URL, UTC observation time, specific claim, evidence note, and verification status.
+7. **Normalize:** create one record per distinct organization/person; deduplicate conservatively and retain provenance.
+8. **Qualify:** load only the target-specific rubric. Assess each explicit criterion; unsupported values remain unknown. No numeric score without approved weights/thresholds.
+9. **Review:** flag identity ambiguity, conflicting evidence, sensitive-data risk, weak source coverage, and borderline fit.
+10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled by default and requires separate explicit campaign-specific approval.
+11. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
+12. **Report:** provide counts by lifecycle stage, source manifest, records, evidence gaps, actions completed, actions not taken, and next useful step.
 
 ## Target-specific boundaries
-- Customer scoring measures commercial fit to the confirmed offer; it does not prove purchase intent.
-- Workforce scoring uses only job-related requirements and evidence. Do not infer protected or sensitive traits, health, age, family status, religion, ethnicity, political views, or other irrelevant personal attributes.
-- Do not rank candidates using proxies for protected traits.
-- Never make final hiring, rejection, pricing, or contractual decisions on behalf of the user.
 
-## Output
-A run report containing campaign ID, target type, source manifest, record counts by lifecycle stage, evidence gaps, review queue, and next actions.
+- Customer fit is not proof of purchase intent.
+- Workforce criteria must be job-related and consistently applied.
+- Do not infer or collect protected/sensitive traits or personal-life information.
+- Never make final hiring, rejection, commercial, pricing, or contractual decisions for the user.
+
+## Tool failure behavior
+
+- Search failure: do not claim discovery; report the tool and failure.
+- Page-open failure: keep the item as an unverified lead, not a verified prospect/candidate.
+- File-export failure: return structured content in the conversation and explain the failed export.
+- Storage unavailable: state that records will not persist across sessions unless the user saves the export.
+- Insufficient evidence: mark unknown and route for human review; do not fill gaps with guesses.
+- Paid-only source: skip it unless the user explicitly approves the cost.
 
 ## Guardrails
-- Apify and paid scraping APIs are disabled for the current MVP.
-- No CAPTCHA/access-control bypass or rate-limit evasion.
-- No invented facts, contact details, source evidence, or guaranteed volume.
-- No messages are sent by this skill.
-- Keep workspaces, target types, records, and source histories isolated.
+
+- Apify and paid scraping APIs are disabled for this MVP.
+- No CAPTCHA, access-control, login-wall, paywall, source-term, or rate-limit bypass.
+- No invented facts, contacts, evidence, records, or guaranteed volume.
+- No sending, publishing, spending, or consequential actions without explicit approval.
+- Keep workspaces, campaigns, target types, source histories, and contact status isolated.
+
+## Completion report
+
+State separately:
+- skills/instructions loaded (if host confirms);
+- tools actually available and exercised;
+- discovered, opened, evidence-checked, and qualified record counts;
+- files/records actually created;
+- limitations and unresolved unknowns;
+- actions not taken pending approval.
 
 ## Acceptance checks
-- [ ] Target type is explicit and unchanged.
+
+- [ ] Correct target type selected.
+- [ ] Actual tool inventory inspected.
+- [ ] Real discovery and source-page checks performed, or blocker stated.
 - [ ] Every material claim has provenance or is marked unknown.
-- [ ] Customer and workforce criteria are not mixed.
-- [ ] No paid provider or unavailable tool is assumed.
+- [ ] Customer and workforce criteria remain separate.
+- [ ] No paid provider or unavailable tool assumed.
 - [ ] External contact remains behind explicit approval.
 - [ ] Reported counts are traceable to records.

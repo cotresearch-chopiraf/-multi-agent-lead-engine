@@ -1,0 +1,7 @@
+# Only populate fields confirmed by the user.
+preferred_language: unknown
+communication_preferences: []
+working_preferences: []
+tools_and_constraints: []
+confirmed_background: []
+open_questions: []

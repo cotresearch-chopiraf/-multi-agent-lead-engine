@@ -2,28 +2,29 @@
 
 This pack coordinates one reusable acquisition method for customer prospects and workforce candidates. It extends the existing project; it does not replace the legacy lead-generation pack.
 
+## Start here
+
+1. Read [AGENTS.md](../../../AGENTS.md) and this pack.
+2. Read the [Execution Contract](EXECUTION-CONTRACT.md). This defines how the host agent must inspect tools, research, verify, qualify, export, and report.
+3. Read the [copy-ready start prompt](START-HERE-PROMPT.md).
+4. Load the [acquisition orchestrator](acquisition-orchestrator/SKILL.md).
+5. Select the target path and load only the relevant specialist skills.
+
 ## Choose a target path
 
 - `customer`: find organizations or business prospects relevant to a confirmed offer.
 - `workforce`: find professional candidates relevant to a confirmed role or capability need.
-- `both`: run separate customer and workforce campaigns under the same workspace only when the user requests both.
+- `both`: run separate customer and workforce campaigns only when the user requests both.
 
 ## Shared workflow
 
-1. Read the current workspace/campaign brief. Do not assume the project details.
-2. Define the target type and source plan.
-3. Discover candidates through permitted sources and currently available tools.
-4. Enrich records with relevant evidence and source timestamps.
-5. Verify fields where a permitted verification method exists; otherwise mark unknown.
-6. Qualify against the approved target-specific rubric. Never invent weights or thresholds.
-7. Prepare personalized drafts and route them for human review.
-8. Track replies, follow-up eligibility, opt-outs, and lifecycle events.
-9. Maintain separate customer and workforce records/pipelines with provenance.
-10. Report counts, conversion, coverage, limitations, and next actions using real data only.
+`brief -> capability check -> source plan -> discovery -> evidence enrichment -> verification -> qualification -> human review -> outreach draft -> approved contact -> reply handling -> CRM -> analytics`
+
+The agent must inspect the tools actually available in its host before discovery. If a required capability is missing, it must report the exact blocker rather than simulate a search or invent records. Create workspace/campaign IDs internally when the user has not supplied them.
 
 ## Skills
 
-- [acquisition-orchestrator](acquisition-orchestrator/SKILL.md) — coordinates the full workflow.
+- [acquisition-orchestrator](acquisition-orchestrator/SKILL.md) — coordinates and executes the full workflow.
 - [workforce-sourcing](workforce-sourcing/SKILL.md) — discovers professional talent through job-related public evidence.
 - [professional-research](professional-research/SKILL.md) — researches a candidate's public professional qualifications.
 - [target-qualification](target-qualification/SKILL.md) — applies distinct customer-fit or job-related candidate criteria.
@@ -31,8 +32,16 @@ This pack coordinates one reusable acquisition method for customer prospects and
 - [acquisition-records](acquisition-records/SKILL.md) — maintains separate, auditable customer/candidate pipelines.
 - [acquisition-analytics](acquisition-analytics/SKILL.md) — reports the funnel for either target type without conflating them.
 
+## Acceptance tests
+
+- [Test protocol](../../../tests/acquisition-engine/README.md)
+- [Customer prospecting scenario](../../../tests/acquisition-engine/customer-prospecting.md)
+- [Workforce sourcing scenario](../../../tests/acquisition-engine/workforce-sourcing.md)
+
+A plan-only response does not pass. A successful execution test requires real source-page checks, provenance, structured records, and a report of limitations.
+
 ## Provider and safety constraints
 
-Apify is frozen/disabled. No Apify API, MCP, Actors, tokens, paid runs, trials, subscriptions, or paid scraping substitutes in the current MVP. Use only tools already available, permitted public sources, official websites, and user-provided lists. Do not bypass access controls or source limits.
+Apify is frozen/disabled. No Apify API, MCP, Actors, tokens, paid runs, trials, subscriptions, or paid scraping substitutes in the current MVP. Use only tools already available, permitted public sources, official websites, and user-provided files. Do not bypass access controls or source limits.
 
 Research and drafting do not authorize contact. Sending messages, contacting candidates, publishing roles, or making commitments requires explicit approval for the specific campaign and channel. Respect opt-outs and applicable privacy/employment laws.

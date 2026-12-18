@@ -1,37 +1,40 @@
 ---
 name: google-maps-prospecting
-description: Prepare Google Maps business discovery through an approved provider such as Apify.
-version: 0.1.0
+description: Research business listings using agent-native or manual methods without requiring paid scraping APIs.
+version: 0.2.0
 mode: portable
 ---
 
 # Google Maps Prospecting
 
 ## Purpose
-Find business listings for a defined B2B campaign where the source and collection method have been reviewed. This skill defines the workflow, not a guarantee that scraping is permitted.
+Find relevant business candidates for a defined B2B campaign using permitted, currently available research methods. The MVP must not require Apify or any paid scraping API.
 
 ## Inputs
 - Campaign geography and business category/queries.
-- Approved provider configuration and actor identifier, if applicable.
+- Agent-native web search/browser capability, user-provided list, or permitted manual source.
 - Collection cap and fields required.
 
 ## Workflow
-1. Review current Google Maps and provider terms and record the compliance decision before collection.
-2. Translate the campaign into narrow location/category queries; avoid broad unbounded extraction.
-3. Preview the actor/input configuration and estimate cost and record volume.
-4. Require explicit approval before paid collection or external execution.
-5. Collect only necessary business-level fields and preserve listing URLs and collection timestamps.
-6. Deduplicate and pass records to company research and qualification.
+1. Check the workspace configuration. If Apify is frozen, do not request an Apify token, invoke an Apify actor, or recommend a paid replacement.
+2. Use only the selected agent's already-available search/browser tools, official business websites, permitted public directories, or user-provided files.
+3. If the agent has no suitable search/browser capability, explain the limitation and offer a manual CSV import workflow; do not pretend that a search was performed.
+4. Review the source's terms and applicable privacy requirements before collection. Do not automate access where prohibited.
+5. Search narrowly by business category and geography; capture only necessary business-level fields and preserve source URL and observation timestamp.
+6. Normalize and deduplicate records, retaining all provenance.
+7. Pass candidates to company research and qualification.
 
 ## Output
-A normalized candidate list and collection manifest including provider, query, time, volume, and estimated/actual cost.
+A normalized candidate list and source manifest including method, query, time, record count, and limitations. Clearly distinguish searched records from manually supplied records.
 
 ## Guardrails
-- No collection before source/terms review and user approval for paid runs.
-- Never evade rate limits, access controls, or anti-bot protections.
-- Do not collect personal or sensitive data beyond what is necessary.
+- No paid API or scraping provider in the MVP.
+- No CAPTCHA/access-control bypass or evasion of source limits.
+- Public listing data does not itself establish permission for marketing contact.
+- Never invent contact details or claim guaranteed lead volumes.
 
 ## Acceptance checks
-- [ ] Provider and actor are documented.
-- [ ] Cost/volume caps are configured.
-- [ ] Source provenance is retained.
+- [ ] No Apify token or paid API is required.
+- [ ] Source/method and timestamp are retained.
+- [ ] The agent reports when native discovery tools are unavailable.
+- [ ] Source restrictions and opt-out requirements are respected.

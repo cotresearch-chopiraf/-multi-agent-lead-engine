@@ -1,131 +1,59 @@
 # Acquisition Engine — Execution Contract
 
-This contract turns the skill pack from a list of recommended stages into an executable operating procedure for any host agent that has the required tools.
+This contract defines the operating procedure for a host agent with the required tools.
 
 ## 1. Classify the request
 
-Choose exactly one target type:
-
-- `customer`: organizations or business-side people relevant to a confirmed offer.
-- `workforce`: people who may fit a confirmed professional role or capability need.
-- `both`: only when the user explicitly requests two separate campaigns.
-
-Do not blend customer and workforce records, criteria, or funnel metrics.
+Choose exactly one target type: `customer`, `workforce`, or `both` only when the user explicitly requests two separate campaigns. Never blend customer and workforce records, criteria, or funnel metrics.
 
 ## 2. Parse the brief without forced onboarding
 
-Extract from the user's prompt and relevant supplied files:
-
-- target type and desired outcome;
-- product/service offer OR role/capability;
-- geography and language, if stated;
-- essential fit criteria and exclusions;
-- requested number / research depth, if stated;
-- permitted contact channels and approval boundaries.
-
-Create a workspace and campaign identifier internally when none is supplied. Use a stable readable slug plus a unique suffix; do not ask the user to invent IDs.
-
-Do not ask for a profile or repeat information already provided. If a missing fact materially changes who should be found or whether the work is lawful/safe, ask one focused question. Otherwise proceed with a clearly labeled narrow assumption and keep the assumption editable.
-
-Do not invent a commercial offer, salary, role conditions, must-have criteria, scoring weights, budget, or contact permission.
+Extract the objective, offer OR role, geography/language, explicit criteria/exclusions, requested quantity or depth, and contact permissions from the prompt and relevant supplied files. Create workspace/campaign IDs internally when absent. Do not ask for onboarding or repeat known information. Ask one focused question only when a missing fact materially blocks safe and correct execution. Never invent an offer, salary, role condition, must-have, weight, budget, or contact permission.
 
 ## 3. Discover actual capabilities before research
 
-Inspect the tools available in the current host. Record which of these exist:
-
-| Capability | Required for |
-|---|---|
-| Public web search | Finding candidate organizations / professionals |
-| Page open / browser read | Checking evidence on source pages |
-| File read | Using user-provided lists and briefs |
-| File create / export | Delivering CSV, JSON, XLSX, or equivalent |
-| Persistent storage / CRM | Maintaining records across runs |
-| Email / messaging | Contact only after campaign-specific approval |
-
-A missing optional capability must not block research that can still be performed. A missing required capability must be reported precisely. Never claim a tool was used unless it was called successfully.
+Inspect which tools actually exist: public search, page open/read, file read, file create/export, persistent storage/CRM, messaging, and (optionally) local Python/command execution. A missing optional capability must not block work that can proceed. A missing required capability must be reported precisely. Never claim a tool was used unless it was called successfully.
 
 ## 4. Build a source plan
 
-Before searching, write a compact source plan with:
-
-- query themes and target geography;
-- source classes (official sites, public directories, professional portfolios, permitted public profiles, user-provided files);
-- fields to capture;
-- source access constraints;
-- expected limitations.
-
-Prefer primary/official sources for company facts and first-party professional portfolios or public professional profiles for candidate claims. Use multiple independent sources for material claims where practical.
-
-Do not bypass login walls, CAPTCHA, paywalls, access controls, rate limits, or site terms. No bulk scraping is implied by browser/search access.
+List query themes, geography, permitted source classes, fields to capture, access constraints, and expected limitations. Prefer official/primary sources and first-party professional portfolios. Use multiple independent sources for material claims where practical. Do not bypass login walls, CAPTCHA, paywalls, access controls, rate limits, or site terms.
 
 ## 5. Execute discovery and evidence capture
 
-For every discovered record:
-
+For each discovered record:
 1. Open or inspect the source; a search snippet alone is not verification.
-2. Capture the canonical source URL and UTC observation timestamp.
-3. Record the specific claim supported by that source.
-4. Preserve a short evidence excerpt or concise factual note.
-5. Label evidence as `source_observed`, `corroborated`, `candidate_stated`, `conflicting`, `unverified`, or `unknown`.
-6. Keep missing fields null/unknown. Never infer email addresses or fabricate contact details.
-7. Deduplicate conservatively. Do not merge people by name alone.
+2. Capture canonical source URL and UTC observation timestamp.
+3. Record the exact claim supported and a concise evidence note.
+4. Label evidence `source_observed`, `corroborated`, `candidate_stated`, `conflicting`, `unverified`, or `unknown`.
+5. Keep missing fields null/unknown. Never infer email addresses or fabricate contact details.
+6. Deduplicate conservatively; never merge people by name alone.
 
-If a page cannot be opened, retain it only as an unverified discovery lead and say why it could not be checked.
+If a page cannot be opened, retain it only as an unverified discovery lead and explain why.
 
 ## 6. Apply the correct qualification method
 
-Customer qualification must measure fit to the confirmed offer. Workforce qualification must use consistently applied, job-related criteria only.
-
-Evaluate criteria individually with evidence and uncertainty. Do not create a numeric score unless the campaign contains explicit approved weights and thresholds. Never use protected or sensitive traits, or proxies for them, in workforce evaluation.
-
-A high-fit record is not proof of purchase intent or proof that a candidate will perform successfully.
+Customer qualification measures fit to the confirmed offer. Workforce qualification uses consistently applied, job-related criteria only. Evaluate criteria individually with evidence and uncertainty. Do not create numeric scores without approved weights and thresholds. Never use protected/sensitive traits or proxies in workforce evaluation. Fit is not proof of purchase intent or future job performance.
 
 ## 7. Prepare actions without crossing approval boundaries
 
-The default output is research, qualification, and draft preparation.
+Default to research, qualification, and draft preparation. Do not send emails/DMs/applications/follow-ups, publish job ads, export contact lists to third parties, spend money, or make commitments unless the user explicitly approves the exact campaign action, audience, channel, and content. Respect opt-outs, suppression, negative replies, and applicable laws. Public visibility is not consent to contact.
 
-Do not send emails, DMs, applications, follow-ups, publish job ads, export contact lists to third parties, spend money, or make commitments unless the user explicitly approves the exact campaign action, audience, channel, and relevant content.
+## 8. Validate, persist, and export
 
-Respect opt-outs, suppression status, negative replies, and applicable laws. A public business listing or professional profile is not consent to contact.
+- Produce records conforming to `schemas/prospect.schema.json`, preserving target type and source provenance.
+- If local Python/command execution is available, run `python runtime/acquisition_runtime.py validate <records.json>` before delivery. Validation failure blocks a claim that the dataset is complete.
+- Use `export-csv` when a spreadsheet-friendly file is requested or useful. Keep JSON canonical and preserve evidence in `sources`.
+- Use `dedupe` only as a review aid. Preserve duplicate-review output; never auto-merge people by name.
+- Use `analytics` for separate customer/workforce status counts. Do not claim conversion rates without timestamped lifecycle events and valid denominators.
+- If persistent storage exists, retain workspace/campaign/target type, stable ID, lifecycle and contact status, source evidence, timestamps, and criterion-level assessment. Preserve event history rather than silently overwriting status.
+- If persistent storage/export tools are missing, return a self-contained artifact when file creation is available and state that cross-session persistence is unavailable.
 
-## 8. Persist and export
-
-If persistent storage exists, create or update records with:
-
-- `workspace_id`, `campaign_id`, `target_type`;
-- stable record ID and entity kind;
-- lifecycle status and contact status;
-- source URL, observation timestamp, claim, evidence, and verification state;
-- criterion-level qualification and unknowns;
-- created/updated timestamps.
-
-Preserve event history rather than silently overwriting status. If persistent storage is unavailable, return a self-contained CSV/JSON artifact and state that cross-session persistence is not available.
+The runtime is optional and dependency-free. It does not discover prospects, browse the web, send messages, or provide a remote CRM. A successful local validation does not prove those capabilities.
 
 ## 9. Report honestly
 
-The final report must include:
-
-- campaign objective and target type;
-- tools actually used;
-- sources searched and date/time window;
-- discovered, opened/researched, verified, qualified, and review-needed counts;
-- record-level evidence and source links;
-- unknown fields and failed checks;
-- files/records actually created;
-- actions not taken because approval or tools were missing.
-
-Do not claim a lead count, verification rate, conversion rate, ROI, or completed contact unless it is supported by the actual records and events.
+Include campaign objective/type; tools actually used; sources and time window; discovered/opened/verified/qualified/review-needed counts; record-level evidence; unknowns and failed checks; files actually created; and actions not taken because approval/tools were missing. Never claim unsupported lead counts, conversion rates, ROI, or completed contact.
 
 ## 10. Stop conditions
 
-Stop or narrow the run when:
-
-- the user has not confirmed a materially necessary offer or role condition;
-- sources prohibit the intended access/use;
-- the only available route requires paid tools not approved by the user;
-- identity matching is ambiguous;
-- required evidence cannot be verified;
-- a contact is opted out or suppressed;
-- a consequential action lacks explicit approval.
-
-Explain the exact blocker and preserve completed safe work.
+Stop or narrow the run when a materially necessary offer/role condition is unconfirmed, source terms prohibit the intended use, only unapproved paid tools are available, identity matching is ambiguous, required evidence cannot be verified, a contact is suppressed/opted out, or a consequential action lacks explicit approval. Explain the exact blocker and preserve completed safe work.

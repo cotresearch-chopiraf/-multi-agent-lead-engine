@@ -1,64 +1,48 @@
-# Muse Import and Compatibility Check
+# Muse Compatibility and Handoff
 
-**Status: pending verification in Muse.** This guide deliberately does not invent Muse import steps.
+This repository supports two distinct products that share the Muse name. Do not mix their installation procedures.
 
-## A. Inspect the actual Muse import mechanism
+## A. Meta Muse app (the personal AI assistant)
 
-In Muse, locate its documented custom skills / knowledge / agent capability import flow. Confirm from the interface or official documentation:
+Meta's current Help Center describes Muse skills as built-in capabilities developed by Meta and says they are automatically available; it does not document a user-facing installer for arbitrary `SKILL.md` files. Muse does support uploaded Markdown files and can read files and create artifacts.
 
-- Whether it accepts a GitHub repository, ZIP archive, folder, or individual Markdown files.
-- Whether it recognizes `SKILL.md` files and YAML frontmatter.
-- Whether it supports nested folders and linked skill references.
-- Whether it has a maximum file size or required manifest.
-- Whether skills are loaded persistently or must be attached to each conversation.
-- Whether it exposes web search, page browsing, file creation/export, and persistent record storage.
+**Supported handoff for this repository:**
+1. Upload `MUSE-ACQUISITION-PLAYBOOK.md` to a Muse conversation (or keep it in the Muse Library if available).
+2. Ask Muse to read the complete document and use it as the operating reference for customer prospecting and workforce sourcing.
+3. Ask it to confirm which actual tools it can use in that session: web search, page reading, file creation/export, persistent storage, and connectors.
+4. Run the customer and workforce acceptance scenarios. Require real opened source pages, source URLs, timestamps, structured records, and truthful blocker reporting.
+5. Do not call this a permanent installed skill unless Muse explicitly confirms a supported reusable mechanism. The playbook can be referenced in later tasks from the Library if Muse can access it.
 
-Do not guess if any item is unclear. Record the exact Muse version and evidence (screen, documentation link, or import confirmation).
+Suggested first message:
 
-## B. Load the smallest useful pack
+> Read the uploaded MUSE-ACQUISITION-PLAYBOOK.md completely. Use it as the operating procedure for customer prospecting and workforce sourcing. Do not merely summarize it or give me a plan: when I give you a campaign brief, perform the research with the tools actually available, open source pages, create evidence-backed records and files where supported, and report exactly what you did. First tell me which capabilities you can actually use in this session. Do not contact anyone or spend money without my separate approval.
 
-If Muse accepts this repository's Markdown skills:
+Official references:
+- [How Muse works with skills](https://www.meta.com/help/superintelligence/2797651547267109/)
+- [How to use Muse with artifacts](https://www.meta.com/help/superintelligence/2074655449783957/)
 
-1. Load `AGENTS.md`.
-2. Load `skills/packs/acquisition-engine/README.md`.
-3. Load `skills/packs/acquisition-engine/EXECUTION-CONTRACT.md`.
-4. Load `skills/packs/acquisition-engine/acquisition-orchestrator/SKILL.md`.
-5. Load either the customer or workforce specialists required by the task.
+## B. Muse Code (Meta's developer agent)
 
-Do not load both paths unless the user requests both. Keep each campaign and target type separate.
+Muse Code is a separate developer product. Its official documentation says it discovers project skills under `<repo>/.agents/skills/<skill-id>/SKILL.md` and also scans repo-local `.codex/skills` and `.claude/skills`. It documents commands including:
 
-If Muse does not accept the directory structure, do not manually paste every file and call that an import. Obtain a valid Muse skill example or official format description, then create a tested adapter format.
+```bash
+muse skills list
+muse skills validate ./my-skill
+muse skills install ./my-skill --scope user
+muse skills enable <skill-id> --scope project
+```
 
-## C. Run the capability handshake
+For Muse Code, create a native project-skill adapter under `.agents/skills/` and validate it with the installed Muse Code CLI. Do not claim this adapter works in the consumer Muse app.
 
-Ask Muse to report, without performing external actions:
+Official reference:
+- [Muse Code: Extending and automating](https://dev.meta.ai/docs/muse-code/extending)
 
-- Which of the listed skills it can read.
-- Which public search and page-reading tools are actually available.
-- Whether it can create files and in which formats.
-- Whether it can persist campaign records between conversations.
-- Which actions require user approval.
-- Which capabilities are unavailable.
+## Status labels
 
-The agent must distinguish "skill instructions loaded" from "tool capability available".
+- `PLAYBOOK_READY`: the single Markdown handoff file exists in the repository.
+- `UPLOADED_TO_MUSE`: user or Muse confirms the file is present in the Muse conversation/Library.
+- `TOOLS_VERIFIED`: actual search/read/export capabilities have been exercised in Muse.
+- `SCENARIO_PASSED`: a full acceptance scenario completed with evidence and structured output.
+- `BLOCKED`: a specific capability or permission prevents a required step.
 
-## D. Run acceptance tests
-
-Use the two scenarios under `tests/acquisition-engine/`:
-
-- Customer prospecting.
-- Workforce sourcing.
-
-A passing run must show real source URLs and observation dates for any claimed discovery, preserve unknowns, produce structured records, and report tool limitations. A plan-only response is not a successful execution test.
-
-## E. Status labels
-
-Use these labels precisely:
-
-- `NOT_IMPORTED`: Muse has not confirmed loading the skill files.
-- `INSTRUCTIONS_LOADED`: Muse confirms it can read the selected skills.
-- `TOOLS_VERIFIED`: the required search/read/export tools were actually exercised.
-- `SCENARIO_PASSED`: an acceptance scenario completed and passed its checks.
-- `BLOCKED`: a specific missing capability prevents a required step.
-
-Never upgrade a status based on assumptions or on another agent's ability.
+Never upgrade a status based on another agent's test or an assumed import path.

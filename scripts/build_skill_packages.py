@@ -17,13 +17,13 @@ PACK = ROOT / "skills" / "packs" / "acquisition-engine"
 ORCHESTRATOR = PACK / "acquisition-orchestrator" / "SKILL.md"
 NATIVE_ROOTS = (ROOT / ".agents" / "skills", ROOT / ".claude" / "skills")
 SPECIALISTS = (
-    "customer-research",
-    "workforce-sourcing",
-    "professional-research",
-    "target-qualification",
-    "acquisition-outreach",
-    "acquisition-records",
-    "acquisition-analytics",
+    ("acquisition-customer-research", "customer-research"),
+    ("acquisition-workforce-sourcing", "workforce-sourcing"),
+    ("acquisition-professional-research", "professional-research"),
+    ("acquisition-target-qualification", "target-qualification"),
+    ("acquisition-outreach", "acquisition-outreach"),
+    ("acquisition-records", "acquisition-records"),
+    ("acquisition-analytics", "acquisition-analytics"),
 )
 
 
@@ -35,14 +35,13 @@ def copy_skill(source: Path, destination: Path) -> None:
 def build_native() -> list[Path]:
     generated: list[Path] = []
     for native_root in NATIVE_ROOTS:
-        shutil.rmtree(native_root / "acquisition-engine", ignore_errors=True)
+        for folder in ("acquisition-engine", *(name for name, _ in SPECIALISTS)):
+            shutil.rmtree(native_root / folder, ignore_errors=True)
         copy_skill(ORCHESTRATOR, native_root / "acquisition-engine")
         generated.append(native_root / "acquisition-engine" / "SKILL.md")
-        for name in SPECIALISTS:
-            target_name = f"acquisition-{name}"
-            shutil.rmtree(native_root / target_name, ignore_errors=True)
-            copy_skill(PACK / name / "SKILL.md", native_root / target_name)
-            generated.append(native_root / target_name / "SKILL.md")
+        for folder, source_name in SPECIALISTS:
+            copy_skill(PACK / source_name / "SKILL.md", native_root / folder)
+            generated.append(native_root / folder / "SKILL.md")
     return generated
 
 
@@ -54,6 +53,7 @@ def build_manus(output: Path) -> Path:
     shutil.copy2(ORCHESTRATOR, staging / "SKILL.md")
     shutil.copytree(PACK, staging / "skills" / "packs" / "acquisition-engine")
     shutil.copytree(ROOT / "runtime", staging / "runtime")
+    (staging / "schemas").mkdir()
     shutil.copy2(ROOT / "schemas" / "prospect.schema.json", staging / "schemas" / "prospect.schema.json")
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(staging.rglob("*")):

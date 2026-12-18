@@ -72,7 +72,7 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
         errors.append(f"{prefix}: target_type must be customer or workforce")
     if target == "workforce" and kind != "person":
         errors.append(f"{prefix}: workforce records must have entity_kind=person")
-    if target == "customer" and kind not in {"organization", "person"}:
+    if target == "customer" and (not isinstance(kind, str) or kind not in {"organization", "person"}):
         errors.append(f"{prefix}: customer entity_kind must be organization or person")
     if target == "customer" and record.get("workforce_fit") is not None:
         errors.append(f"{prefix}: customer record must not contain workforce_fit data")
@@ -83,6 +83,14 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
     contact_status = record.get("contact_status")
     if contact_status is not None and (not isinstance(contact_status, str) or contact_status not in CONTACT_STATUSES):
         errors.append(f"{prefix}: invalid contact_status '{contact_status}'")
+    for field in ("business_email", "public_business_phone", "location", "professional_summary"):
+        value = record.get(field)
+        if value is not None and not isinstance(value, str):
+            errors.append(f"{prefix}: '{field}' must be a string or null")
+    for field in ("customer_fit", "workforce_fit"):
+        value = record.get(field)
+        if value is not None and not isinstance(value, dict):
+            errors.append(f"{prefix}: '{field}' must be an object or null")
     for field in ("created_at", "updated_at"):
         if field in record and not _is_iso_datetime(record[field]):
             errors.append(f"{prefix}: '{field}' must be an ISO-8601 datetime with timezone")
@@ -101,6 +109,8 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
             for field in ("url", "observed_at", "claim"):
                 if not source.get(field):
                     errors.append(f"{prefix}.sources[{si}]: missing '{field}'")
+            if source.get("claim") and not isinstance(source["claim"], str):
+                errors.append(f"{prefix}.sources[{si}]: claim must be a non-empty string")
             if source.get("url") and not _valid_url(source["url"]):
                 errors.append(f"{prefix}.sources[{si}]: url must be an absolute http(s) URL")
             if source.get("observed_at") and not _is_iso_datetime(source["observed_at"]):

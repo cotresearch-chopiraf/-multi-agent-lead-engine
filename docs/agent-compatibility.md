@@ -1,16 +1,38 @@
 # Agent Compatibility Matrix
 
-| Host | Portable instructions | Native packaging / handoff | Tool execution |
-|---|---|---|---|
-| Meta Muse app | Can read uploaded Markdown playbook files as task context | Meta documents its app skills as built-in; no user-facing `SKILL.md` installer is documented. Use `adapters/muse/MUSE-ACQUISITION-PLAYBOOK.md` as an uploaded operating reference. | Depends on tools and connectors available in the user's Muse session; must be verified there. |
-| Muse Code | Supports standard skill instructions | Official project skill root: `.agents/skills/<skill-id>/SKILL.md`; also discovers repo-local `.codex/skills` and `.claude/skills`. | Use Muse Code CLI validation and installed local/MCP tools. |
-| ChatGPT | Can follow supplied instructions | Depends on available product/skill integrations | Only connected tools are executable. |
-| Claude Code | Can follow repository instructions | Use current Claude Code skill conventions | Local tools and configured MCPs. |
-| Codex | Can follow `AGENTS.md` | Use current Codex Agent Skills conventions | Depends on configured tools. |
+The canonical acquisition workflow is platform-neutral. Native packaging is generated from `skills/packs/acquisition-engine/`; each host still supplies its own tool environment.
 
-Do not conflate the consumer Meta Muse app with Muse Code. A Markdown playbook uploaded to the Muse app is task context, not proof of permanent skill installation. Update this document only after a reproducible test with the named host and tool configuration.
+| Host | Native discovery / import | Instructions compatible | Tool execution | Verification status |
+|---|---|---|---|---|
+| OpenAI Codex | Project skills in `.agents/skills/` | Agent Skills format | Depends on configured local tools/MCP | Package structure and source parity are CI-tested; host discovery not yet exercised in a live Codex session |
+| Claude Code | Project skills in `.claude/skills/` | Agent Skills format | Depends on configured local tools/MCP | Package structure and source parity are CI-tested; host discovery not yet exercised in a live Claude Code session |
+| Manus | Upload `.skill` / ZIP, import public GitHub skill repo | Agent Skills-style `SKILL.md` with YAML frontmatter | Depends on Manus tools and workspace permissions | Archive build is CI-tested; import and execution require a live Manus session |
+| Meta Muse consumer app | Upload `MUSE-ACQUISITION-PLAYBOOK.md` as context | Can follow Markdown operating reference | Depends on available app tools/connectors | Handoff documented; permanent arbitrary SKILL.md installation is not documented |
+| Muse Code | Native `.agents/skills/<skill-id>/SKILL.md` project skill root | Agent Skills-style skills | Depends on CLI and configured tools | Adapter guidance only; no live host test |
+| ChatGPT (non-Codex) | Depends on current product skill/plugin mechanisms | Can follow supplied instructions | Only connected tools are executable | Not equivalent to Codex native discovery; no end-to-end test |
+| Other agent hosts | Use their documented import/discovery mechanism or a thin adapter | Usually portable Markdown, not guaranteed | Depends on host tools, policy, and permissions | Must be validated per host/version |
 
-Official references:
-- [Meta Muse skills](https://www.meta.com/help/superintelligence/2797651547267109/)
-- [Meta Muse artifacts](https://www.meta.com/help/superintelligence/2074655449783957/)
-- [Muse Code skill discovery and CLI](https://dev.meta.ai/docs/muse-code/extending)
+## Portability contract
+
+1. Canonical acquisition logic, qualification rules, schemas, and safety boundaries are maintained once in `skills/packs/acquisition-engine/`.
+2. Generated host copies must remain byte-for-byte identical to their canonical `SKILL.md` sources.
+3. Platform adapters may describe installation, invocation, and tool capability differences; they must not silently fork business logic.
+4. A host must pass four separate gates: file-format compatibility, skill discovery/import, required tool availability, and a real end-to-end acceptance test.
+5. Never claim that a host is supported end-to-end merely because it can read Markdown or import a package.
+
+## Build and validate
+
+```bash
+python scripts/build_skill_packages.py
+python -m unittest discover -s tests -v
+python -m unittest discover -s tests/runtime -v
+```
+
+## Official references
+
+- Codex skills: https://learn.chatgpt.com/docs/build-skills
+- Claude Code skills: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview
+- Manus skill sharing/import: https://help.manus.im/en/articles/14753565-how-to-share-and-use-skills-in-manus
+- Meta Muse skills: https://www.meta.com/help/superintelligence/2797651547267109/
+- Meta Muse artifacts: https://www.meta.com/help/superintelligence/2074655449783957/
+- Muse Code: https://dev.meta.ai/docs/muse-code/extending

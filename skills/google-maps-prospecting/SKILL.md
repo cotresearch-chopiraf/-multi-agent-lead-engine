@@ -38,3 +38,7 @@ A normalized candidate list and source manifest including method, query, time, r
 - [ ] Source/method and timestamp are retained.
 - [ ] The agent reports when native discovery tools are unavailable.
 - [ ] Source restrictions and opt-out requirements are respected.
+
+
+## Context independence
+This skill may be used by an agent that has never spoken with this user. Do not assume prior conversations, user identity, business details, project requirements, approved offers, target markets, budgets, or decisions. Obtain these from the current conversation or the relevant user-confirmed project/workspace files. If required information is missing, ask one essential question or mark it unknown. Never fill gaps using examples or assumptions.

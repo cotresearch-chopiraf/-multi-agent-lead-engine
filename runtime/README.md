@@ -16,6 +16,7 @@ python runtime/acquisition_runtime.py validate path/to/records.json
 python runtime/acquisition_runtime.py export-csv path/to/records.json exports/prospects.csv
 python runtime/acquisition_runtime.py dedupe path/to/records.json exports/unique.json --duplicates exports/duplicates-review.json
 python runtime/acquisition_runtime.py analytics path/to/records.json --output exports/funnel-report.json
+python -m unittest discover -s tests/runtime -v
 ```
 
 - `validate` exits 0 on success and 2 when records fail validation.

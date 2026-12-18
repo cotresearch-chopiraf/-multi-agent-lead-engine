@@ -1,0 +1,37 @@
+project:
+  name: multi-agent-lead-engine
+  mode: research_only
+  timezone: Africa/Casablanca
+  language: en
+
+storage:
+  type: local_files
+  root: ./data
+  encrypt_at_rest: true
+
+defaults:
+  require_human_approval_before_send: true
+  require_human_approval_before_paid_collection: true
+  deduplicate_by: [normalized_domain, normalized_email, normalized_phone]
+  retain_source_provenance: true
+  global_suppression_list: ./private/suppression.csv
+
+providers:
+  apify:
+    enabled: false
+    token_env: APIFY_TOKEN
+  email_verification:
+    enabled: false
+    api_key_env: EMAIL_VERIFICATION_API_KEY
+  email:
+    enabled: false
+    provider: null
+    credentials_env_prefix: OUTREACH_EMAIL_
+  llm:
+    provider: user_selected
+    api_key_env: LLM_API_KEY
+
+workspaces:
+  # Add one entry per business. Never put secrets or real prospect data here.
+  - id: example-business
+    profile_file: ./workspaces/example-business/profile.yaml

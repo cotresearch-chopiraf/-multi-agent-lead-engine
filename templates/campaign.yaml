@@ -1,0 +1,30 @@
+id: example-campaign
+workspace_id: example-business
+name: Example campaign
+objective: Find and qualify relevant business prospects.
+status: draft
+mode: research_only
+target:
+  industries: []
+  geography: []
+  keywords: []
+  exclusions: []
+sources:
+  approved_sources: []
+  source_terms_reviewed: false
+qualification:
+  required_evidence: []
+  scoring_rubric_file: null
+  minimum_score: null
+limits:
+  discovery_per_run: 50
+  max_total_records: 500
+  paid_collection_approved: false
+outreach:
+  enabled: false
+  channel: null
+  human_approval_required: true
+  message_template: null
+  follow_up_policy: disabled
+reporting:
+  metrics: [discovered, deduplicated, qualified, rejected, drafts_created, replies, opt_outs, opportunities]

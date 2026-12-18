@@ -1,0 +1,28 @@
+id: example-business
+name: Example Business
+description: What the business sells and the problem it solves.
+website: null
+markets:
+  countries: []
+  cities: []
+languages: [en]
+ideal_customer:
+  industries: []
+  company_sizes: []
+  roles: []
+  needs: []
+  disqualifiers: []
+offer:
+  name: Example offer
+  outcome: Describe the measurable customer outcome without guarantees.
+  proof_points: []
+  pricing_model: not_set
+channels:
+  research_sources: []
+  permitted_outreach_channels: []
+  sender_identity: null
+compliance:
+  jurisdiction_reviewed: false
+  outreach_basis: not_set
+  privacy_notice_url: null
+  retention_days: 90

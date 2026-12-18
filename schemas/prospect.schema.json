@@ -151,6 +151,7 @@
               "unverified",
               "source_observed",
               "corroborated",
+              "candidate_stated",
               "conflicting",
               "unknown"
             ]

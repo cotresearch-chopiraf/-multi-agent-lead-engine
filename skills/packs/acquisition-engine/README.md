@@ -5,7 +5,7 @@ This pack coordinates one reusable acquisition method for customer prospects and
 ## Start here
 
 1. Read [AGENTS.md](../../../AGENTS.md) and this pack.
-2. Read the [Execution Contract](EXECUTION-CONTRACT.md). This defines how the host agent must inspect tools, research, verify, qualify, export, and report.
+2. Read the [Execution Contract](EXECUTION-CONTRACT.md). This defines tool discovery, research, evidence, qualification, validation, export, and reporting.
 3. Read the [copy-ready start prompt](START-HERE-PROMPT.md).
 4. Load the [acquisition orchestrator](acquisition-orchestrator/SKILL.md).
 5. Select the target path and load only the relevant specialist skills.
@@ -25,13 +25,17 @@ The agent must inspect the tools actually available in its host before discovery
 ## Skills
 
 - [acquisition-orchestrator](acquisition-orchestrator/SKILL.md) — coordinates and executes the full workflow.
-- [customer-research](customer-research/SKILL.md) — routes customer discovery and company research through the retained lead-generation skills.
+- [customer-research](customer-research/SKILL.md) — routes customer discovery and company research through retained lead-generation skills.
 - [workforce-sourcing](workforce-sourcing/SKILL.md) — discovers professional talent through job-related public evidence.
 - [professional-research](professional-research/SKILL.md) — researches a candidate's public professional qualifications.
 - [target-qualification](target-qualification/SKILL.md) — applies distinct customer-fit or job-related candidate criteria.
-- [acquisition-outreach](acquisition-outreach/SKILL.md) — drafts customer or candidate messages without sending.
-- [acquisition-records](acquisition-records/SKILL.md) — maintains separate, auditable customer/candidate pipelines.
-- [acquisition-analytics](acquisition-analytics/SKILL.md) — reports the funnel for either target type without conflating them.
+- [acquisition-outreach](acquisition-outreach/SKILL.md) — drafts messages without sending.
+- [acquisition-records](acquisition-records/SKILL.md) — maintains separate, auditable pipelines and uses the optional local runtime.
+- [acquisition-analytics](acquisition-analytics/SKILL.md) — reports separate funnels and descriptive status counts.
+
+## Local record runtime
+
+The optional [dependency-free Python runtime](../../../runtime/README.md) validates source-backed JSON records, exports CSV, produces duplicate-review output, and reports separate customer/workforce status counts. It does not perform discovery, browse, send, or provide persistent CRM. Tests are in [tests/runtime](../../../tests/runtime/test_acquisition_runtime.py).
 
 ## Acceptance tests
 

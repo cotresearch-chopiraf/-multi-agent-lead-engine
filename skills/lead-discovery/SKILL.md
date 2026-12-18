@@ -34,3 +34,7 @@ A list of candidate lead records conforming to schemas/lead.schema.json, plus a 
 - [ ] Every candidate has at least one source and timestamp.
 - [ ] Duplicates are merged with provenance retained.
 - [ ] Excluded or uncertain records are clearly labeled.
+
+
+## Context independence
+This skill may be used by an agent that has never spoken with this user. Do not assume prior conversations, user identity, business details, project requirements, approved offers, target markets, budgets, or decisions. Obtain these from the current conversation or the relevant user-confirmed project/workspace files. If required information is missing, ask one essential question or mark it unknown. Never fill gaps using examples or assumptions.

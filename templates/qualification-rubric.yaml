@@ -1,0 +1,23 @@
+# Copy and edit per campaign. Do not invent weights when activating.
+criteria:
+  - id: industry_fit
+    description: Fits the campaign's approved target industry.
+    weight: null
+    evidence_required: true
+  - id: service_need
+    description: Public evidence indicates a plausible need for the offer.
+    weight: null
+    evidence_required: true
+  - id: geography_fit
+    description: Located in an approved service area.
+    weight: null
+    evidence_required: true
+  - id: reachability
+    description: Has an appropriate, permitted business contact route.
+    weight: null
+    evidence_required: true
+thresholds:
+  qualified: null
+  review: null
+hard_disqualifiers: []
+status: draft

@@ -1,12 +1,17 @@
 # Claude Code Adapter
 
-Claude Code can consume these portable skills as project instructions. Copy or link the relevant skill folders into the project's supported skills location according to the installed Claude Code version, and keep this repository as the canonical source.
+This repository includes project-native Skills under `.claude/skills/`. Claude Code discovers project skills from that directory.
 
 ## Use
-1. Open the repository/project in Claude Code.
-2. Read the root `AGENTS.md`.
-3. Load the relevant `skills/<name>/SKILL.md`.
-4. Confirm available tools and credentials before promising execution.
-5. Keep all work in research_only mode unless the user explicitly approves a specific external action.
 
-This adapter is documentation only; verify current Claude Code skill discovery conventions before packaging or symlinking.
+1. Open the repository root in Claude Code.
+2. Confirm the acquisition engine and specialist skills appear in the available skill list.
+3. Invoke the acquisition engine skill or let Claude Code select it when relevant.
+4. Read the root `AGENTS.md` for repository-wide operating guidance.
+5. Confirm actual search, page-reading, file, and messaging tools before promising execution.
+
+The generated files are copies of canonical sources under `skills/packs/acquisition-engine/`. After editing canonical skills, run `python scripts/build_skill_packages.py` and commit the regenerated directories.
+
+Skill discovery does not grant browser, network, filesystem, CRM, or messaging capabilities that are not configured. Start in research_only mode; sending or other external actions remain approval-gated.
+
+Official reference: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview

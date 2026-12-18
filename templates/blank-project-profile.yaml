@@ -1,0 +1,13 @@
+# Duplicate for each project; never infer missing details.
+project_id: unknown
+project_name: unknown
+purpose: unknown
+current_status: unknown
+desired_outcomes: []
+scope: []
+constraints: []
+available_resources: []
+confirmed_decisions: []
+unresolved_questions: []
+next_actions: []
+sources: []

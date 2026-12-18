@@ -25,6 +25,7 @@ The agent must inspect the tools actually available in its host before discovery
 ## Skills
 
 - [acquisition-orchestrator](acquisition-orchestrator/SKILL.md) — coordinates and executes the full workflow.
+- [customer-research](customer-research/SKILL.md) — routes customer discovery and company research through the retained lead-generation skills.
 - [workforce-sourcing](workforce-sourcing/SKILL.md) — discovers professional talent through job-related public evidence.
 - [professional-research](professional-research/SKILL.md) — researches a candidate's public professional qualifications.
 - [target-qualification](target-qualification/SKILL.md) — applies distinct customer-fit or job-related candidate criteria.

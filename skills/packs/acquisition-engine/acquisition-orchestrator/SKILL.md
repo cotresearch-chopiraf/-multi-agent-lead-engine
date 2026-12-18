@@ -1,7 +1,7 @@
 ---
 name: acquisition-orchestrator
 description: Coordinate and execute customer prospecting or workforce sourcing using the tools actually available to the host agent.
-version: 1.1.0
+version: 1.2.0
 mode: portable
 ---
 
@@ -39,6 +39,13 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled by default and requires separate explicit campaign-specific approval.
 11. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
 12. **Report:** provide counts by lifecycle stage, source manifest, records, evidence gaps, actions completed, actions not taken, and next useful step.
+
+## Specialist routing
+
+- For `customer`, load `customer-research/SKILL.md`, which coordinates the retained lead-discovery and company-research skills. Load Google Maps prospecting only when local discovery is relevant and permitted.
+- For `workforce`, load `workforce-sourcing/SKILL.md` and `professional-research/SKILL.md`.
+- For either path, use `target-qualification`, `acquisition-records`, and `acquisition-analytics` as needed.
+- Load `acquisition-outreach` only when the user asks for outreach preparation or it is a useful approved next step.
 
 ## Target-specific boundaries
 

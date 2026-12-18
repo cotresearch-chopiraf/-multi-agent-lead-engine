@@ -19,6 +19,7 @@ Customer and workforce workflows share discovery, evidence, verification, qualif
 - `skills/packs/lead-generation/`: existing customer/business prospecting skills retained for compatibility.
 - `skills/core/`: minimal agent working method and supporting general capabilities.
 - `schemas/`: structured record contracts.
+- `runtime/`: dependency-free validation, deduplication, CSV export, and separate funnel summaries for records produced by the host agent.
 - `config/`: safe example configuration.
 - `integrations/`: optional provider notes and status.
 - `adapters/`: host-specific usage guidance.
@@ -36,6 +37,10 @@ Customer and workforce workflows share discovery, evidence, verification, qualif
 ## Cost and provider policy
 
 The current MVP does not require Apify or any paid scraping API. [Apify remains frozen and disabled](integrations/apify/README.md). Use only search/browser capabilities already available in the host agent, permitted public sources, official websites, or user-provided files. Do not activate paid services or substitute paid scraping providers without explicit approval.
+
+## Local runtime
+
+The optional Python runtime validates evidence-backed JSON records, exports spreadsheet-friendly CSV, prepares duplicate-review files, and reports customer/workforce status counts separately. It does not perform web discovery, contact people, or provide persistent CRM. See [runtime instructions](runtime/README.md).
 
 ## Human control
 

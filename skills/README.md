@@ -1,36 +1,22 @@
 # Skill Catalog
 
-These are portable Markdown skill specifications. They are not automatically installed executable skills. Read the root `AGENTS.md`, then load only the skills relevant to the user's current task.
+This catalog separates reusable, domain-independent core skills from optional specialist packs.
 
-## Core assistant skills
-| Skill | Use |
+## Core skills — use across projects
+| Skill | Purpose |
 |---|---|
-| [user-onboarding](user-onboarding/SKILL.md) | Learn about a new user progressively without assuming prior context |
-| [project-discovery](project-discovery/SKILL.md) | Discover and document each user-introduced project independently |
-| [knowledge-manager](knowledge-manager/SKILL.md) | Maintain verified user/project knowledge, decisions, and open questions |
+| [user-onboarding](core/user-onboarding/SKILL.md) | Learn the user's preferences and working style from zero context |
+| [project-discovery](core/project-discovery/SKILL.md) | Understand any project the user introduces without assumptions |
+| [task-understanding](core/task-understanding/SKILL.md) | Clarify the requested outcome and define completion criteria |
+| [research-and-verification](core/research-and-verification/SKILL.md) | Research questions and verify claims using available sources |
+| [planning-and-prioritization](core/planning-and-prioritization/SKILL.md) | Turn goals into practical plans and priorities |
+| [problem-solving](core/problem-solving/SKILL.md) | Diagnose problems and compare solutions |
+| [creation-and-documentation](core/creation-and-documentation/SKILL.md) | Create and maintain useful documents and project artifacts |
+| [coding-and-building](core/coding-and-building/SKILL.md) | Plan, implement, and test software or technical work |
+| [data-analysis](core/data-analysis/SKILL.md) | Analyze structured data and explain findings |
+| [quality-review](core/quality-review/SKILL.md) | Check work against requirements and identify defects |
+| [tool-use-and-automation](core/tool-use-and-automation/SKILL.md) | Use available tools and automate permitted workflows safely |
+| [knowledge-manager](core/knowledge-manager/SKILL.md) | Preserve confirmed user/project context and decisions |
 
-## Lead-generation skills
-| Skill | Use |
-|---|---|
-| [lead-discovery](lead-discovery/SKILL.md) | Plan and collect candidate business records from approved sources |
-| [google-maps-prospecting](google-maps-prospecting/SKILL.md) | Research business listings without requiring paid scraping APIs |
-| [company-research](company-research/SKILL.md) | Evidence-based company enrichment |
-| [email-verification](email-verification/SKILL.md) | Technical email validation |
-| [lead-qualification](lead-qualification/SKILL.md) | Evidence-backed fit scoring |
-| [offer-builder](offer-builder/SKILL.md) | Segment-specific commercial offer |
-| [personalized-outreach](personalized-outreach/SKILL.md) | Draft individualized messages |
-| [email-campaigns](email-campaigns/SKILL.md) | Campaign preparation and approval gates |
-| [follow-up-manager](follow-up-manager/SKILL.md) | Follow-up queue and stop conditions |
-| [reply-classifier](reply-classifier/SKILL.md) | Classify inbound replies |
-| [lead-crm](lead-crm/SKILL.md) | Deduplicated lifecycle and activity records |
-| [analytics-engine](analytics-engine/SKILL.md) | Funnel, cost, and conversion reporting |
-
-## How to use this catalog
-- For a new user with no verified profile, begin with `user-onboarding`.
-- When a project is introduced, use `project-discovery`; do not invent missing project details.
-- For lead-generation work, load the relevant lead-generation skills in addition to the core skills.
-- Do not load every skill for every task. Select only what is relevant.
-- Keep each project/workspace separate.
-
-## Skill maturity
-All skills are portable instruction specifications. They are not, by themselves, executable integrations or proof of native installation. Mark a skill production-ready only after adding tests/fixtures and validating it with the intended agent and providers.
+## Optional specialist packs
+Specialist skills are not part of the default workflow. Use them only when the user asks for work that genuinely requires that specialty. They must not be treated as facts about the user.

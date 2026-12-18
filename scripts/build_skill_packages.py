@@ -51,7 +51,9 @@ def build_manus(output: Path) -> Path:
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
     shutil.copy2(ORCHESTRATOR, staging / "SKILL.md")
-    shutil.copytree(PACK, staging / "skills" / "packs" / "acquisition-engine")
+    pack_destination = staging / "skills" / "packs" / "acquisition-engine"
+    pack_destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(PACK, pack_destination)
     shutil.copytree(ROOT / "runtime", staging / "runtime")
     (staging / "schemas").mkdir()
     shutil.copy2(ROOT / "schemas" / "prospect.schema.json", staging / "schemas" / "prospect.schema.json")

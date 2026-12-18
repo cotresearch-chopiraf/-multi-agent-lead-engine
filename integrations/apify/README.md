@@ -1,18 +1,24 @@
-# Apify Integration Contract
+# Apify Integration — FROZEN / DISABLED
 
-Apify is an optional provider, not a required dependency.
+**Status: FROZEN. Do not configure, call, install, or spend money on Apify for the current MVP.**
 
-## Before use
-- Review the current Apify terms, actor documentation, data source terms, and applicable privacy/marketing requirements.
-- Select and pin an actor/version; do not assume actor input/output fields remain stable.
-- Show user the query, fields, maximum items, estimated cost, and retention plan.
-- Require explicit approval before paid actor runs.
+This folder is retained only as a future extension point. The user has chosen to start without paid API subscriptions or paid scraping services.
 
-## Credentials
-Use `APIFY_TOKEN` from environment/secrets manager. Never commit it.
+## Current rules
+- `enabled: false` and `status: frozen` in the example configuration.
+- No Apify API token is required.
+- No Apify actor is invoked by any MVP workflow.
+- Do not create paid runs, trials, subscriptions, or accounts.
+- Do not replace Apify with another paid scraping API without explicit approval.
 
-## Adapter output
-Normalize provider output into candidate lead records and preserve actor ID/version, run ID, query, dataset ID, collection timestamp, source URL, and cost when available.
+## Current discovery alternatives
+Use only capabilities already available in the chosen agent or user environment:
+- Agent-native web search/browser tools, where available and permitted.
+- Official business websites and public directories whose access terms allow the intended use.
+- User-provided CSV/XLSX business lists.
+- Manual research and import.
 
-## Safety
-Do not bypass CAPTCHA, access controls, or provider/source rate limits. A successful scrape is not proof that marketing contact is lawful or permitted.
+These alternatives must still respect source terms, privacy law, rate limits, and data minimization. Do not claim that agent-native search provides bulk scraping or guaranteed volume.
+
+## Re-enable policy
+Only re-open this integration if the user explicitly asks to reconsider Apify. Before activation, explain pricing, free-tier limits, data-source terms, expected costs, and alternatives, then obtain explicit approval.

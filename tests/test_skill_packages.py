@@ -40,5 +40,20 @@ class NativeSkillPackageTests(unittest.TestCase):
                     self.assertEqual(actual, expected)
 
 
+    def test_customer_research_governance_and_instagram_modules_exist(self):
+        pack = ROOT / "skills" / "packs" / "acquisition-engine"
+        governance = pack / "RESEARCH-AND-DATA-GOVERNANCE.md"
+        instagram = pack / "customer-research" / "INSTAGRAM-PROSPECTING.md"
+        customer_skill = (pack / "customer-research" / "SKILL.md").read_text(encoding="utf-8")
+        contract = (pack / "EXECUTION-CONTRACT.md").read_text(encoding="utf-8")
+        self.assertTrue(governance.is_file())
+        self.assertTrue(instagram.is_file())
+        self.assertIn("Instagram", customer_skill)
+        self.assertIn("RESEARCH-AND-DATA-GOVERNANCE.md", contract)
+        instagram_text = instagram.read_text(encoding="utf-8")
+        self.assertIn("Organic posts do not reveal paid-ad performance", instagram_text)
+        self.assertIn("automated engagement", instagram_text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,9 +1,12 @@
 import csv
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "runtime"))
 import acquisition_runtime as runtime
 
 

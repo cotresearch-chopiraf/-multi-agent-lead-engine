@@ -5,10 +5,11 @@ This pack coordinates one reusable acquisition method for customer prospects and
 ## Start here
 
 1. Read [AGENTS.md](../../../AGENTS.md) and this pack.
-2. Read the [Execution Contract](EXECUTION-CONTRACT.md). This defines tool discovery, research, evidence, qualification, validation, export, and reporting.
-3. Read the [copy-ready start prompt](START-HERE-PROMPT.md).
-4. Load the [acquisition orchestrator](acquisition-orchestrator/SKILL.md).
-5. Select the target path and load only the relevant specialist skills.
+2. Read the [Execution Contract](EXECUTION-CONTRACT.md).
+3. Read [Research and Data Governance](RESEARCH-AND-DATA-GOVERNANCE.md) for evidence, privacy, suppression, retention, tool limitations, and pipeline separation.
+4. Read the [copy-ready start prompt](START-HERE-PROMPT.md).
+5. Load the [acquisition orchestrator](acquisition-orchestrator/SKILL.md).
+6. Select the target path and load only the relevant specialist skills.
 
 ## Choose a target path
 
@@ -20,12 +21,13 @@ This pack coordinates one reusable acquisition method for customer prospects and
 
 `brief -> capability check -> source plan -> discovery -> evidence enrichment -> verification -> qualification -> human review -> outreach draft -> approved contact -> reply handling -> CRM -> analytics`
 
-The agent must inspect the tools actually available in its host before discovery. If a required capability is missing, it must report the exact blocker rather than simulate a search or invent records. Create workspace/campaign IDs internally when the user has not supplied them.
+The agent must inspect the tools actually available in its host before discovery. If a required capability is missing, it must report the exact blocker rather than simulate a search or invent records. Create workspace/campaign IDs internally when absent.
 
 ## Skills
 
 - [acquisition-orchestrator](acquisition-orchestrator/SKILL.md) — coordinates and executes the full workflow.
 - [customer-research](customer-research/SKILL.md) — routes customer discovery and company research through retained lead-generation skills.
+- [Instagram Prospecting](customer-research/INSTAGRAM-PROSPECTING.md) — additional compliant discovery path for public business accounts and observable advertising/content opportunities.
 - [workforce-sourcing](workforce-sourcing/SKILL.md) — discovers professional talent through job-related public evidence.
 - [professional-research](professional-research/SKILL.md) — researches a candidate's public professional qualifications.
 - [target-qualification](target-qualification/SKILL.md) — applies distinct customer-fit or job-related candidate criteria.
@@ -49,4 +51,4 @@ A plan-only response does not pass. A successful execution test requires real so
 
 Apify is frozen/disabled. No Apify API, MCP, Actors, tokens, paid runs, trials, subscriptions, or paid scraping substitutes in the current MVP. Use only tools already available, permitted public sources, official websites, and user-provided files. Do not bypass access controls or source limits.
 
-Research and drafting do not authorize contact. Sending messages, contacting candidates, publishing roles, or making commitments requires explicit approval for the specific campaign and channel. Respect opt-outs and applicable privacy/employment laws.
+Research and drafting do not authorize contact. Sending messages, contacting candidates, publishing roles, or making commitments requires explicit approval for the specific campaign and channel. Respect opt-outs and applicable privacy/employment laws. Instagram prospecting must follow its dedicated workflow and may not infer paid-ad performance from organic posts.

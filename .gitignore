@@ -1,0 +1,14 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+private/
+secrets/
+data/
+exports/
+*.sqlite
+*.db
+*.csv
+*.xlsx
+*.log
+.DS_Store

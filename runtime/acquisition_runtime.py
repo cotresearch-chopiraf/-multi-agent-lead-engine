@@ -18,8 +18,8 @@ from urllib.parse import urlparse
 
 REQUIRED = ("id", "workspace_id", "campaign_id", "target_type", "entity_kind",
             "display_name", "status", "sources", "created_at", "updated_at")
-STATUSES = {"discovered", "researched", "verified", "qualified", "review_needed",
-            "rejected", "drafted", "approved", "contacted", "replied",
+STATUSES = {"discovered", "researched", "enriched", "verified", "qualified", "review_needed",
+            "rejected", "reviewed", "drafted", "approved", "contacted", "sent", "replied",
             "suppressed", "opted_out", "opportunity", "won", "lost"}
 CONTACT_STATUSES = {"unknown", "not_reviewed", "eligible_for_review", "approved",
                     "contacted", "replied", "suppressed", "opted_out"}
@@ -45,8 +45,8 @@ def _is_iso_datetime(value: Any) -> bool:
     if not isinstance(value, str) or not value:
         return False
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return True
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed.tzinfo is not None
     except ValueError:
         return False
 
@@ -68,7 +68,7 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
         if field in record and (not isinstance(record[field], str) or not record[field].strip()):
             errors.append(f"{prefix}: '{field}' must be a non-empty string")
     target, kind = record.get("target_type"), record.get("entity_kind")
-    if target not in {"customer", "workforce"}:
+    if not isinstance(target, str) or target not in {"customer", "workforce"}:
         errors.append(f"{prefix}: target_type must be customer or workforce")
     if target == "workforce" and kind != "person":
         errors.append(f"{prefix}: workforce records must have entity_kind=person")
@@ -78,13 +78,14 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
         errors.append(f"{prefix}: customer record must not contain workforce_fit data")
     if target == "workforce" and record.get("customer_fit") is not None:
         errors.append(f"{prefix}: workforce record must not contain customer_fit data")
-    if record.get("status") not in STATUSES:
+    if not isinstance(record.get("status"), str) or record.get("status") not in STATUSES:
         errors.append(f"{prefix}: unsupported lifecycle status '{record.get('status')}'")
-    if record.get("contact_status") is not None and record["contact_status"] not in CONTACT_STATUSES:
-        errors.append(f"{prefix}: invalid contact_status '{record['contact_status']}'")
+    contact_status = record.get("contact_status")
+    if contact_status is not None and (not isinstance(contact_status, str) or contact_status not in CONTACT_STATUSES):
+        errors.append(f"{prefix}: invalid contact_status '{contact_status}'")
     for field in ("created_at", "updated_at"):
         if field in record and not _is_iso_datetime(record[field]):
-            errors.append(f"{prefix}: '{field}' must be an ISO-8601 datetime")
+            errors.append(f"{prefix}: '{field}' must be an ISO-8601 datetime with timezone")
     for field in ("website", "public_professional_url"):
         value = record.get(field)
         if value is not None and not _valid_url(value):
@@ -103,9 +104,9 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
             if source.get("url") and not _valid_url(source["url"]):
                 errors.append(f"{prefix}.sources[{si}]: url must be an absolute http(s) URL")
             if source.get("observed_at") and not _is_iso_datetime(source["observed_at"]):
-                errors.append(f"{prefix}.sources[{si}]: observed_at must be ISO-8601")
+                errors.append(f"{prefix}.sources[{si}]: observed_at must be ISO-8601 with timezone")
             state = source.get("verification_status")
-            if state is not None and state not in VERIFICATION:
+            if state is not None and (not isinstance(state, str) or state not in VERIFICATION):
                 errors.append(f"{prefix}.sources[{si}]: invalid verification_status '{state}'")
     return errors
 

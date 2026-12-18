@@ -1,0 +1,19 @@
+# Duplicate this file per project. Never infer missing values.
+project_id: null
+project_name: null
+status: unknown
+last_confirmed: null
+purpose: null
+desired_outcomes: []
+target_audience_or_customers: []
+products_or_services: []
+geography: []
+current_stage: unknown
+constraints: []
+available_tools_and_resources: []
+budget_constraints: unknown
+confirmed_decisions: []
+unresolved_questions: []
+risks: []
+next_actions: []
+sources_and_provenance: []

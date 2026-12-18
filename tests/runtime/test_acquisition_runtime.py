@@ -48,6 +48,12 @@ class RuntimeTests(unittest.TestCase):
     def test_accepts_legacy_lead_lifecycle_stages(self):
         self.assertEqual(runtime.validate_record(record(status="enriched")), [])
 
+    def test_rejects_malformed_entity_and_optional_field_types(self):
+        bad = record(entity_kind=["organization"], business_email=["not-an-email"])
+        errors = runtime.validate_record(bad)
+        self.assertTrue(any("customer entity_kind" in e for e in errors))
+        self.assertTrue(any("business_email" in e for e in errors))
+
     def test_rejects_missing_provenance(self):
         self.assertTrue(any("sources must be a non-empty array" in e
                             for e in runtime.validate_record(record(sources=[]))))

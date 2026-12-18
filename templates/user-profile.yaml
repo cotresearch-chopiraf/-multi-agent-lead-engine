@@ -1,0 +1,17 @@
+# Fill only with user-confirmed information. Leave unknown fields blank.
+profile_version: 1
+last_confirmed: null
+preferred_name: null
+communication:
+  preferred_language: null
+  explanation_style: null
+  detail_level: null
+  other_preferences: []
+working_style:
+  preferred_workflow: null
+  autonomy_level: null
+  approval_required_for: []
+tools_and_resources: []
+goals: []
+confirmed_background: []
+unknowns: []

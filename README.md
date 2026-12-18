@@ -1,32 +1,46 @@
-# Universal Multi-Agent Skills
+# Multi-Agent Customer & Workforce Acquisition Engine
 
-A vendor-neutral collection of reusable AI-agent skills for working with a user across many kinds of projects. The core skills are domain-independent: they help an agent understand the user, discover projects, research, plan, create, analyze, troubleshoot, execute authorized work, and preserve knowledge.
+A reusable, vendor-neutral automation framework for finding, researching, qualifying, and managing two kinds of prospects across separate business workspaces:
 
-The repository may also contain optional specialist skill packs. These are never assumed to describe the user or their projects, and must only be loaded when the user's current task requires them.
+1. **Customers and business prospects** — companies, buyers, distributors, partners, and other customer-side targets.
+2. **Workers and talent** — employees, contractors, specialists, and other workforce candidates.
 
-## Core principles
-- Assume a new agent knows nothing about the user or previous conversations.
-- Learn the user's working preferences progressively; do not invent profile details.
-- Discover each project from the user's explanation and keep projects separate.
-- Use only relevant skills for the current task; do not load or apply every skill automatically.
-- Distinguish facts, assumptions, recommendations, and approved decisions.
-- Be honest about tool access and what was actually completed.
-- Research and draft freely within available permissions; obtain explicit approval before external or irreversible actions.
-- Keep the core skills portable across Muse, ChatGPT, Claude Code, Codex, and other agents, subject to each host's actual import format and capabilities.
+This is one project and one reusable acquisition method, not a universal assistant for unrelated tasks. The user supplies the current project's target, requirements, and constraints; the engine does not assume prior project details or require a personal user profile.
+
+## Shared acquisition lifecycle
+
+`brief -> source plan -> discovery -> evidence enrichment -> verification -> qualification -> human review -> outreach draft -> approved contact -> reply handling -> CRM -> analytics`
+
+Customer and workforce workflows share discovery, evidence, verification, qualification, outreach controls, CRM, and reporting. They use separate criteria and data handling where the target type differs.
 
 ## Repository structure
-- `skills/core/`: domain-independent skills intended for regular use across projects.
-- `skills/packs/`: optional specialist skills for particular types of work.
+
+- `skills/packs/acquisition-engine/`: shared acquisition workflow plus workforce/talent sourcing.
+- `skills/packs/lead-generation/`: existing customer/business prospecting skills retained for compatibility.
+- `skills/core/`: minimal agent working method and supporting general capabilities.
+- `schemas/`: structured record contracts.
+- `config/`: safe example configuration.
+- `integrations/`: optional provider notes and status.
 - `adapters/`: host-specific usage guidance.
-- `templates/`: blank reusable templates; never treat examples as user facts.
-- `docs/`: architecture, safety, and compatibility guidance.
+- `docs/`: architecture, data model, safety, and roadmap.
+- `templates/`: blank reusable campaign and workspace templates.
 
-## First use
+## Start here
+
 1. Read [AGENTS.md](AGENTS.md).
-2. Read [Core skill catalog](skills/README.md).
-3. Start with `skills/core/user-onboarding/SKILL.md` if no user profile has been confirmed.
-4. When the user introduces a project, use `skills/core/project-discovery/SKILL.md`.
-5. Select only the skills needed for the task.
+2. Read [Acquisition Engine skill pack](skills/packs/acquisition-engine/README.md).
+3. Select the customer or workforce path for the current campaign.
+4. Load only the skills needed for that acquisition run.
+5. Keep each business workspace and campaign isolated.
 
-## Important
-These files are portable skill instructions, not proof of native installation or executable integrations. Each agent must follow its own documented skill-import process. Never claim installation unless the host confirms it. Optional providers and paid services must not be activated without explicit user approval.
+## Cost and provider policy
+
+The current MVP does not require Apify or any paid scraping API. [Apify remains frozen and disabled](integrations/apify/README.md). Use only search/browser capabilities already available in the host agent, permitted public sources, official websites, or user-provided files. Do not activate paid services or substitute paid scraping providers without explicit approval.
+
+## Human control
+
+Research, enrichment, scoring, drafts, and recommendations may be prepared within the available permissions. Sending messages, publishing, purchases, paid services, or consequential account actions require explicit approval. Contact status and opt-outs must be respected.
+
+## Portability
+
+Skills are portable instruction files, not automatically installed executable integrations. Each host agent must use its supported import and tool mechanisms. Never claim a skill or integration is installed unless the host confirms it.

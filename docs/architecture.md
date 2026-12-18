@@ -1,26 +1,31 @@
 # Architecture
 
 ## Principle
-One shared engine, many isolated business workspaces. Skills define workflows; adapters translate those workflows to an agent's capabilities; integrations provide optional data or action access.
+One shared acquisition engine supports two distinct target classes across isolated business workspaces:
+- **Customer-side prospects:** companies, buyers, distributors, partners, and other organizations or business contacts.
+- **Workforce-side candidates:** employees, contractors, specialists, and other professional talent.
+
+This is a focused acquisition system, not a universal assistant. Skills define repeatable workflows; adapters expose host-agent capabilities; integrations provide optional data or action access.
 
 ## Layers
-1. **Business workspace** — positioning, offer, target profile, geography, exclusions, language, and approved channels.
-2. **Campaign** — a dated objective, source plan, qualification rubric, volume cap, and review policy.
-3. **Portable skills** — discovery, enrichment, verification, qualification, messaging, CRM, and analytics.
-4. **Adapters** — Muse, ChatGPT, Claude Code, Codex, or any agent that can read instructions and call tools.
-5. **Integrations** — Apify, web search, email validation, Gmail/SMTP, CRM, and other providers. Provider use is optional and requires configuration.
-6. **Evidence store** — lead records, source URLs, timestamps, evidence snippets, decisions, and audit trail.
+1. **Workspace** — the current business/project's confirmed acquisition objective, offer or role, target profile, geography, exclusions, language, and permitted channels.
+2. **Campaign** — one dated objective with target type, source plan, qualification rubric, volume cap, and review policy.
+3. **Discovery and evidence** — candidate records, source URLs, observation timestamps, evidence excerpts, and verification status.
+4. **Qualification** — customer-fit criteria for commercial prospects; job-related criteria for workforce candidates. Never reuse one scorecard for both.
+5. **Engagement** — tailored drafts, follow-up queue, reply classification, and human approval gates.
+6. **CRM and analytics** — separate customer and candidate pipelines, deduplication, audit history, and funnel reporting.
+7. **Adapters and integrations** — agent-native search/browser, permitted public sources, user-provided files, and optional explicitly approved providers.
 
 ## Standard lifecycle
-`business_profile -> campaign -> source_plan -> discovered -> enriched -> verified -> qualified -> reviewed -> drafted -> approved -> sent -> replied -> opportunity -> won/lost`
+`brief -> source_plan -> discovered -> researched -> verified -> qualified -> human_review -> outreach_drafted -> approved -> contacted -> replied -> converted_or_closed`
 
-Not every record reaches every stage. Preserve stage history; never overwrite evidence with assumptions.
+Stage names may be specialized by target type. Preserve stage history; never overwrite evidence with assumptions.
 
-## Workspace isolation
-Use a separate workspace identifier and storage namespace per business. Each campaign belongs to exactly one workspace. Credentials are scoped to provider/account and workspace. Cross-workspace reporting may aggregate counts but must not expose contact-level data by default.
+## Workspace and target isolation
+Each campaign belongs to exactly one workspace and has an explicit `target_type` of `customer` or `workforce`. Records must retain their target type. Customer and candidate pipelines may share technical infrastructure but must not share qualification rubrics, sensitive fields, or contact histories by default. Cross-workspace reporting may aggregate counts but must not expose contact-level data.
 
-## Provider neutrality
-Skills must not assume Apify, Google Maps, Gmail, or any single LLM. Each integration adapter declares capabilities, required credentials, costs, rate limits, data returned, and known limitations. A workflow should degrade gracefully when a provider is absent.
+## Provider neutrality and MVP cost policy
+No single search provider is mandatory. Prefer capabilities already available in the host agent, official websites, permitted public directories, and user-provided CSV/XLSX files. Apify is frozen/disabled for the current MVP. Do not activate paid scraping APIs or substitute providers without explicit approval. If no suitable discovery capability exists, report the limitation and offer import/manual research rather than pretending to have searched.
 
 ## Human approval gates
-Human approval is required before sending messages, initiating paid data collection, exporting personal data, or changing campaign targeting/volume materially. The default mode is research and drafting only.
+Human approval is required before sending messages, contacting candidates, publishing job ads, initiating paid data collection, exporting personal data, or making hiring/commercial commitments. Default mode is research and drafting only.

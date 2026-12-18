@@ -1,15 +1,16 @@
-# Muse AI Adapter
+# Muse Adapter — Universal Skills
 
-This repository is written for an agent that may know nothing about the user or their previous conversations.
+This repository is designed for an agent that starts with no prior knowledge of the user.
 
-## First use
-1. Give Muse the repository URL and ask it to read `AGENTS.md` and `skills/README.md`.
-2. Start with `skills/user-onboarding/SKILL.md` if no verified user profile exists.
-3. Use `skills/project-discovery/SKILL.md` each time the user introduces a project.
-4. Load only the specialized skills needed for the current task. Lead-generation skills apply only when the user asks for lead-generation work.
-5. If Muse supports native custom skills, follow its documented import format. Do not invent a Muse skill format or claim installation without confirmation from Muse.
+## Recommended first-use process
+1. Read the repository's `AGENTS.md` and `skills/README.md`.
+2. Import or load the skills under `skills/core/` using Muse's documented custom-skill process, if supported.
+3. If no user profile is available, begin with `skills/core/user-onboarding/SKILL.md`.
+4. When the user introduces a project, load `skills/core/project-discovery/SKILL.md`.
+5. For each task, select only the relevant core skills. Optional specialist packs are not loaded by default.
 
-## Tool and permission limits
-Before enabling a tool, verify Muse's actual connector/API support. Do not assume Claude Code slash commands, MCP tools, local shell access, browser automation, or persistent memory exist in Muse. If an integration is unavailable, explain the limitation and offer a manual handoff.
+## Compatibility
+Do not assume Muse supports a particular folder layout, YAML frontmatter, slash command, MCP tool, shell, browser, or persistent memory. Check Muse's current documented import requirements. If it cannot import this format directly, explain that and offer a compatible conversion only after confirming the required format. Do not claim skills are installed merely because the repository was read.
 
-Keep research_only as the default for prospecting. Apify remains frozen/disabled. Do not activate paid APIs, subscriptions, actors, or replacement scraping services without the user's explicit approval. Never send messages, publish, spend money, or make irreversible changes without explicit approval.
+## Permissions
+Do not send, publish, purchase, subscribe, connect sensitive accounts, or make irreversible changes without explicit approval for the specific action.

@@ -6,7 +6,7 @@ sys.path.insert(0,str(ROOT/"scripts"))
 import build_skill_packages as builder  # noqa: E402
 NATIVE_ROOTS=(ROOT/".agents"/"skills",ROOT/".claude"/"skills")
 PACK=ROOT/"skills"/"packs"/"acquisition-engine"
-CHECKOUT_ONLY_PATHS={"runtime/acquisition_runtime.py"}
+CHECKOUT_ONLY_PATHS={"runtime/acquisition_runtime.py","runtime/"}
 def source_path(folder:str)->Path:
  return PACK/builder.SKILLS[folder]/"SKILL.md"
 class NativeSkillPackageTests(unittest.TestCase):
@@ -95,10 +95,38 @@ class NativeSkillPackageTests(unittest.TestCase):
   actual={p.resolve() for p in PACK.rglob("*") if p.is_file()}; classified=skills|deps|excluded
   self.assertEqual(actual-classified,set(),f"Unclassified: {[str(p.relative_to(ROOT)) for p in actual-classified]}")
   self.assertEqual(classified-actual,set(),f"Missing manifest files: {[str(p.relative_to(ROOT)) for p in classified-actual]}")
- def test_runtime_commands_are_checkout_only(self):
-  for name in ("acquisition-records","acquisition-analytics"):
-   content=source_path(name).read_text(encoding="utf-8")
-   self.assertIn("not bundled",content); self.assertIn("repository checkout root",content)
+ def test_runtime_controls_are_bundled_in_every_native_skill(self):
+  for root in NATIVE_ROOTS:
+   for name in builder.SKILLS:
+    runtime_dir=root/name/"references"/"runtime"
+    with self.subTest(root=root,skill=name):
+     self.assertTrue((runtime_dir/"acquisition_controls.py").is_file())
+     self.assertTrue((runtime_dir/"acquisition_runtime.py").is_file())
+
+ def test_universal_package_contains_canonical_and_legacy_payload(self):
+  import tempfile
+  with tempfile.TemporaryDirectory() as directory:
+   path=Path(directory)/"universal.zip"; builder.build_universal(path)
+   with zipfile.ZipFile(path) as archive: names=set(archive.namelist())
+   self.assertIn("adapters/universal/AGENT-INTEGRATION.md",names)
+   self.assertIn("adapters/muse/MUSE-ACQUISITION-PLAYBOOK.md",names)
+   self.assertIn("runtime/acquisition_controls.py",names)
+   self.assertIn("runtime/acquisition_runtime.py",names)
+   self.assertIn("schemas/prospect.schema.json",names)
+   self.assertIn("skills/packs/lead-generation/lead-discovery/SKILL.md",names)
+   for name in builder.SKILLS.values():
+    self.assertIn("skills/packs/acquisition-engine/"+name+"/SKILL.md",names)
+
+ def test_native_archive_contains_both_native_hosts_and_runtime(self):
+  import tempfile
+  with tempfile.TemporaryDirectory() as directory:
+   path=Path(directory)/"native.zip"; builder.build_native_archive(path)
+   with zipfile.ZipFile(path) as archive: names=set(archive.namelist())
+   for root in (".agents/skills",".claude/skills"):
+    self.assertIn(root+"/acquisition-engine/SKILL.md",names)
+    self.assertIn(root+"/acquisition-engine/references/runtime/acquisition_controls.py",names)
+    self.assertIn(root+"/acquisition-engine/references/runtime/acquisition_runtime.py",names)
+
  def test_manus_archive_contains_complete_declared_payload(self):
   import tempfile
   with tempfile.TemporaryDirectory() as directory:

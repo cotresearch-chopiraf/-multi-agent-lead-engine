@@ -21,8 +21,17 @@ REQUIRED = ("id", "workspace_id", "campaign_id", "target_type", "entity_kind",
 STATUSES = {"discovered", "researched", "enriched", "verified", "qualified", "review_needed",
             "rejected", "reviewed", "drafted", "approved", "contacted", "sent", "replied",
             "suppressed", "opted_out", "opportunity", "won", "lost"}
+CUSTOMER_STATUSES = {"discovered", "researched", "enriched", "verified", "qualified",
+                     "review_needed", "rejected", "reviewed", "drafted", "approved",
+                     "contacted", "sent", "replied", "suppressed", "opted_out",
+                     "opportunity", "won", "lost"}
+WORKFORCE_STATUSES = {"discovered", "researched", "enriched", "verified", "qualified",
+                      "review_needed", "rejected", "reviewed", "drafted", "approved",
+                      "contacted", "sent", "replied", "suppressed", "opted_out",
+                      "offered", "hired", "declined", "withdrawn"}
 CONTACT_STATUSES = {"unknown", "not_reviewed", "eligible_for_review", "approved",
                     "contacted", "replied", "suppressed", "opted_out"}
+SUPPORTED_CONTACT_CHANNELS = {"email", "phone", "linkedin", "website"}
 VERIFICATION = {"unverified", "source_observed", "corroborated", "candidate_stated",
                 "conflicting", "unknown"}
 CSV_FIELDS = ["id", "workspace_id", "campaign_id", "target_type", "entity_kind",
@@ -78,12 +87,65 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
         errors.append(f"{prefix}: customer record must not contain workforce_fit data")
     if target == "workforce" and record.get("customer_fit") is not None:
         errors.append(f"{prefix}: workforce record must not contain customer_fit data")
-    if not isinstance(record.get("status"), str) or record.get("status") not in STATUSES:
-        errors.append(f"{prefix}: unsupported lifecycle status '{record.get('status')}'")
+    allowed_statuses = CUSTOMER_STATUSES if target == "customer" else WORKFORCE_STATUSES
+    if not isinstance(record.get("status"), str) or record.get("status") not in allowed_statuses:
+        errors.append(f"{prefix}: unsupported {target or 'unknown'} lifecycle status '{record.get('status')}'")
     contact_status = record.get("contact_status")
     if contact_status is not None and (not isinstance(contact_status, str) or contact_status not in CONTACT_STATUSES):
         errors.append(f"{prefix}: invalid contact_status '{contact_status}'")
-    for field in ("business_email", "public_business_phone", "location", "professional_summary"):
+    if isinstance(contact_status, str) and contact_status in {'approved', 'contacted'} and not isinstance(record.get('contact_approval'), dict):
+        errors.append(f"{prefix}: contact_approval is required for contact_status={contact_status}")
+    if isinstance(record.get('status'), str) and record.get('status') in {'contacted', 'sent', 'replied'}:
+        if not isinstance(record.get('contact_approval'), dict):
+            errors.append(f"{prefix}: contact_approval is required for status={record.get('status')}")
+        if not isinstance(contact_status, str) or contact_status not in {'contacted', 'replied'}:
+            errors.append(f"{prefix}: contact_status must reflect the recorded contact event")
+    expected_contact_states = {
+        "approved": {"approved"}, "contacted": {"contacted", "sent"},
+        "replied": {"replied"}, "suppressed": {"suppressed"},
+        "opted_out": {"opted_out"}
+    }
+    if isinstance(contact_status, str) and contact_status in expected_contact_states and isinstance(record.get("status"), str) and record.get("status") not in expected_contact_states[contact_status]:
+        errors.append(f"{prefix}: contact_status and lifecycle status are inconsistent")
+    lifecycle_approval = record.get("lifecycle_approval")
+    decision_states = {"approved", "rejected", "opportunity", "won", "lost",
+                       "offered", "hired", "declined", "withdrawn"}
+    if isinstance(record.get("status"), str) and record.get("status") in decision_states and not isinstance(lifecycle_approval, dict):
+        errors.append(f"{prefix}: lifecycle_approval is required for status={record.get('status')}")
+    if lifecycle_approval is not None:
+        if not isinstance(lifecycle_approval, dict):
+            errors.append(f"{prefix}: lifecycle_approval must be an object or null")
+        else:
+            for field in ("approved_by", "approved_at", "decision", "evidence_ref"):
+                if not isinstance(lifecycle_approval.get(field), str) or not lifecycle_approval[field].strip():
+                    errors.append(f"{prefix}: lifecycle_approval.{field} is required")
+            if not _is_iso_datetime(lifecycle_approval.get("approved_at")):
+                errors.append(f"{prefix}: lifecycle_approval.approved_at must be ISO-8601 with timezone")
+            allowed_decisions = ({"approved", "rejected", "opportunity", "won", "lost"}
+                                 if target == "customer" else
+                                 {"approved", "rejected", "offered", "hired", "declined", "withdrawn"})
+            if not isinstance(lifecycle_approval.get("decision"), str) or lifecycle_approval.get("decision") not in allowed_decisions:
+                errors.append(f"{prefix}: lifecycle_approval decision is invalid for {target}")
+            decision_states = {'approved', 'rejected', 'opportunity', 'won', 'lost', 'offered', 'hired', 'declined', 'withdrawn'}
+            if isinstance(record.get('status'), str) and record.get('status') in decision_states and lifecycle_approval.get('decision') != record.get('status'):
+                errors.append(f"{prefix}: lifecycle_approval decision must match current status")
+    approval = record.get("contact_approval")
+    if approval is not None:
+        if not isinstance(approval, dict):
+            errors.append(f"{prefix}: contact_approval must be an object or null")
+        else:
+            for field in ("approved_by", "approved_at", "campaign_id"):
+                if not isinstance(approval.get(field), str) or not approval[field].strip():
+                    errors.append(f"{prefix}: contact_approval.{field} is required")
+            if not _is_iso_datetime(approval.get("approved_at")):
+                errors.append(f"{prefix}: contact_approval.approved_at must be ISO-8601 with timezone")
+            channels = approval.get("channels")
+            if not isinstance(channels, list) or not channels or any(
+                not isinstance(channel, str) or channel not in SUPPORTED_CONTACT_CHANNELS
+                for channel in channels
+            ):
+                errors.append(f"{prefix}: contact_approval.channels must contain supported channels only")
+    for field in ("business_email", "public_business_phone", "location", "professional_summary", "suppression_reason"):
         value = record.get(field)
         if value is not None and not isinstance(value, str):
             errors.append(f"{prefix}: '{field}' must be a string or null")
@@ -146,7 +208,19 @@ def deduplicate(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
     return kept, duplicates
 
 
-def export_csv(records: list[dict[str, Any]], path: Path) -> None:
+def export_csv(records: list[dict[str, Any]], path: Path, purpose: str = "contact",
+               channel: str | None = None, controls_db: Path | None = None) -> int:
+    """Export contact-ready rows by default; audit export must be explicitly requested."""
+    if purpose == "contact":
+        if not channel or controls_db is None:
+            raise ValueError("Contact export requires --channel and --controls-db; fail closed")
+        try:
+            from acquisition_controls import filter_contactable
+            records, blocked = filter_contactable(records, channel, controls_db)
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise ValueError(f"Contact export blocked: suppression controls unavailable: {exc}") from exc
+    elif purpose != "audit":
+        raise ValueError("purpose must be 'contact' or 'audit'")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
@@ -156,6 +230,7 @@ def export_csv(records: list[dict[str, Any]], path: Path) -> None:
             for field in ("customer_fit", "workforce_fit", "sources"):
                 row[field] = json.dumps(row[field], ensure_ascii=False, sort_keys=True) if row[field] is not None else ""
             writer.writerow(row)
+    return len(records)
 
 
 def funnel_report(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -183,6 +258,10 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("input", type=Path, help="JSON file containing records")
         if name == "export-csv":
             p.add_argument("output", type=Path, help="CSV output path")
+            p.add_argument("--purpose", choices=("contact", "audit"), default="contact",
+                           help="contact is fail-closed; audit explicitly retains all validated records")
+            p.add_argument("--channel", help="Approved contact channel, e.g. email or phone")
+            p.add_argument("--controls-db", type=Path, help="Shared SQLite suppression/lifecycle database")
         elif name == "dedupe":
             p.add_argument("output", type=Path, help="JSON output path")
             p.add_argument("--duplicates", type=Path, help="Optional duplicate-review JSON path")
@@ -199,8 +278,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             print(json.dumps({"status": "VALID", "records": len(records)}, indent=2))
         elif args.command == "export-csv":
-            export_csv(records, args.output)
-            print(json.dumps({"status": "EXPORTED", "records": len(records), "path": str(args.output)}))
+            exported = export_csv(records, args.output, args.purpose, args.channel, args.controls_db)
+            print(json.dumps({"status": "EXPORTED", "purpose": args.purpose,
+                              "records": exported, "path": str(args.output)}))
         elif args.command == "dedupe":
             unique, duplicates = deduplicate(records)
             args.output.parent.mkdir(parents=True, exist_ok=True)

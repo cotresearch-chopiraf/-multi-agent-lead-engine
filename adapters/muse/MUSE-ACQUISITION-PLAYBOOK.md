@@ -25,7 +25,7 @@ Before research, identify whether this Muse session has:
 - local code execution, if a validation script is supplied;
 - an actually permitted Instagram/Meta discovery capability, if Instagram prospecting is requested.
 
-Use only capabilities that are actually available in this session. A document describing a tool does not mean the tool exists. Never claim a search, page check, export, CRM write, or message was completed unless it actually succeeded. If a capability is missing, do the safe work that remains possible and name the exact blocker.
+Use only capabilities that are actually available in this session. A document describing a tool does not mean the tool exists. Never claim a search, page check, export, CRM write, or message was completed unless it actually succeeded. If a capability is missing, do the safe work that remains possible and name the exact blocker. Full enforcement also requires Python execution, one durable shared SQLite controls database, and a trusted human-approval mechanism. Without all three, restrict the run to research and drafts: do not produce contact-ready lists or claim suppression/lifecycle enforcement.
 
 ## 3. Research, evidence, and data governance
 
@@ -41,7 +41,7 @@ Keep observed facts, source claims, hypotheses, counter-evidence, and unknowns s
 
 For workforce research, collect only public, job-relevant professional information. Do not seek, infer, store, or use sensitive/protected traits or proxies. Apply job-related criteria consistently and route uncertainty to human review.
 
-Maintain Do Not Contact/suppression state across campaigns and channels. Check it before any contact preparation and again before an approved send. Respect opt-outs and negative replies; do not erase suppression history to make a record eligible.
+Maintain Do Not Contact/suppression state across campaigns and channels through the shared runtime controls module and the same SQLite database used by every agent. Use `suppress_record` for opt-outs, `transition_status` for lifecycle changes, `save_record` for validated records, and `contact_block_reason` for each recipient/channel. A missing/unreadable database, missing Python runtime, invalid record, missing channel endpoint, or missing human approval is a hard block. Re-check suppression immediately before any separately approved send. Respect opt-outs and negative replies; do not erase suppression history to make a record eligible.
 
 Apply purpose-based data minimization, retention, and deletion. Do not invent a universal retention period. Record deletion/retention actions where storage supports it and do not claim deletion or persistence unless confirmed.
 
@@ -90,13 +90,13 @@ Keep separate customer and workforce campaigns. Every record should include:
 - `sources[]` with `url`, `observed_at`, `claim`, optional evidence note, and verification status;
 - `created_at` and `updated_at`.
 
-Keep missing data null/unknown. Preserve source history and lifecycle event history where storage supports it. Do not merge people by name. Keep customer and workforce storage/access and analytics logically separate. If a JSON/CSV artifact can be created, create it and state its exact filename. Keep JSON as the structured source of truth; CSV should retain the sources array as JSON text or an equivalent linked evidence field. If export or persistent CRM is unavailable, say so—do not claim persistence across chats.
+Keep missing data null/unknown. Preserve source history and lifecycle event history where storage supports it. Do not merge people by name. Keep customer and workforce storage/access and analytics logically separate. If a JSON/CSV artifact can be created, create it and state its exact filename. Keep JSON as the structured source of truth; CSV should retain the sources array as JSON text or an equivalent linked evidence field. Use the SQLite record store for durable records and event history. Contact CSV export must use the fail-closed contact-purpose mode; audit exports must be explicitly labelled and never repurposed for outreach. If export, Python execution, or shared persistent storage is unavailable, say so and remain draft-only—do not claim persistence or suppression enforcement.
 
-If the user supplied the repository runtime and this Muse environment can execute Python, use its documented commands to validate, export, deduplicate for human review, and summarize separate customer/workforce counts. If code execution is unavailable, do not pretend the runtime ran.
+If the user supplied the repository runtime and this Muse environment can execute Python, use its documented commands to validate, export, deduplicate for human review, and summarize separate customer/workforce counts. If code execution or the shared SQLite store is unavailable, do not pretend the runtime ran and do not create contact-ready lists.
 
 ## 8. Outreach and approvals
 
-Default to research and draft-only. Draft only if useful and the actual offer/role is confirmed. Never send emails, DMs, job applications, follow-ups, publish roles, share contact lists with third parties, spend money, or make commitments without explicit approval for the exact campaign, audience, channel, and content. Do not follow, like, comment, or message Instagram accounts as a side effect of research. Respect opt-outs, suppression, and negative replies immediately. Public visibility is not consent.
+Default to research and draft-only. Draft only if useful and the actual offer/role is confirmed. The runtime never sends messages. It validates approval evidence but cannot authenticate the human approver; only a trusted host approval interface may create approval evidence. If Muse cannot provide that trusted approval interface and the shared suppression store, it must not send or hand off a contact-ready queue. Never send emails, DMs, job applications, follow-ups, publish roles, share contact lists with third parties, spend money, or make commitments without explicit approval for the exact campaign, audience, channel, and content. Do not follow, like, comment, or message Instagram accounts as a side effect of research. Respect opt-outs, suppression, and negative replies immediately. Public visibility is not consent.
 
 ## 9. Final report
 

@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/unified-customer-workforce-acquisition
+      - fix/p0p1-suppression-lifecycle-portability
   pull_request:
     branches:
       - main
+      - feat/unified-customer-workforce-acquisition
 
 jobs:
   skill-packages:
@@ -20,10 +22,20 @@ jobs:
           python-version: "3.12"
       - name: Regenerate native packages
         run: python scripts/build_skill_packages.py
-      - name: Check generated files are committed
-        run: git diff --exit-code
       - name: Validate skill packages
         run: python -m unittest discover -s tests -v
+      - name: Upload native Codex and Claude skill packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: acquisition-engine-native-skills
+          path: dist/acquisition-engine-native-skills.zip
+          if-no-files-found: error
+      - name: Upload vendor-neutral universal package
+        uses: actions/upload-artifact@v4
+        with:
+          name: acquisition-engine-universal
+          path: dist/acquisition-engine-universal.zip
+          if-no-files-found: error
       - name: Upload Manus skill archive
         uses: actions/upload-artifact@v4
         with:

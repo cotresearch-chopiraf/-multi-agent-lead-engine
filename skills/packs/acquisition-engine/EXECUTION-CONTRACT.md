@@ -39,9 +39,24 @@ Customer qualification measures fit to the confirmed offer. Workforce qualificat
 
 ## 7. Prepare actions without crossing approval boundaries
 
+Before preparing a contact-ready list or handing any recipient to Outreach,
+run the shared enforcement gate in the shared runtime controls module. Use the
+same SQLite controls database across all agents and campaigns. If Python,
+the shared store, or the gate is unavailable, remain draft-only and report the
+blocker. A missing store must never be treated as an empty suppression list.
+A contact is eligible only when the record carries explicit human approval
+bound to its campaign and channel, contact_status is approved, and the global
+suppression gate passes. This gate is not permission to send.
+
 Default to research, qualification, and draft preparation. Do not send emails/DMs/applications/follow-ups, publish job ads, export contact lists to third parties, spend money, or make commitments unless the user explicitly approves the exact campaign action, audience, channel, and content. Respect opt-outs, suppression, negative replies, and applicable laws. Public visibility is not consent to contact. Instagram discovery does not authorize following, liking, commenting, or messaging.
 
 ## 8. Validate, persist, and export
+
+- Apply lifecycle changes only through `transition_status`; preserve its append-only event history. Never overwrite status directly.
+- Record evidence of an already user-approved external contact through `record_contact_event`; it is an audit function only and never sends messages.
+- Record opt-outs and suppression through `suppress_record`; suppression is global, terminal, and cannot be cleared by editing the prospect row.
+- Customer and workforce status vocabularies are separate. Customer-only commercial outcomes must never be assigned to workforce candidates; workforce outcomes such as hired/declined/withdrawn must never be assigned to customers.
+- Contact-purpose exports are fail-closed and require a channel plus the shared controls database. Use audit-purpose exports only for internal review; never repurpose them as contact lists.
 
 - Produce records conforming to `schemas/prospect.schema.json`, preserving target type and source provenance.
 - If local Python/command execution is available, run `python runtime/acquisition_runtime.py validate <records.json>` before delivery. Validation failure blocks a claim that the dataset is complete.
@@ -52,7 +67,7 @@ Default to research, qualification, and draft preparation. Do not send emails/DM
 - Apply purpose-based retention and deletion rules from Research and Data Governance. Preserve only the minimum suppression evidence needed to honor opt-outs and legal obligations.
 - If persistent storage/export tools are missing, return a self-contained artifact when file creation is available and state that cross-session persistence is unavailable.
 
-The runtime is optional and dependency-free. It does not discover prospects, browse the web, send messages, or provide a remote CRM. Its CLI is not bundled in standalone native skill packages and must only be invoked from a repository checkout root where `runtime/acquisition_runtime.py` exists. A successful local validation does not prove those capabilities.
+The runtime is dependency-free and does not discover prospects, browse the web, send messages, or provide a remote CRM. Hosts without Python execution or shared persistent storage may perform research and draft-only work, but must report enforcement as unavailable and must not create contact-ready lists. A successful local validation does not prove end-to-end host compatibility.
 
 ## 9. Report honestly
 

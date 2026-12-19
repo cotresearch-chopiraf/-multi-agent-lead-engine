@@ -13,7 +13,8 @@ Run from the repository root:
 
 ```bash
 python runtime/acquisition_runtime.py validate path/to/records.json
-python runtime/acquisition_runtime.py export-csv path/to/records.json exports/prospects.csv
+python runtime/acquisition_runtime.py export-csv path/to/records.json exports/contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3
+python runtime/acquisition_runtime.py export-csv path/to/records.json exports/audit.csv --purpose audit
 python runtime/acquisition_runtime.py dedupe path/to/records.json exports/unique.json --duplicates exports/duplicates-review.json
 python runtime/acquisition_runtime.py analytics path/to/records.json --output exports/funnel-report.json
 python -m unittest discover -s tests/runtime -v
@@ -29,12 +30,12 @@ python -m unittest discover -s tests/runtime -v
 - Never put secrets or unnecessary sensitive personal data in record files.
 - A `verified` record is not consent to contact.
 - The CLI does not send, publish, spend, or connect to external services.
-- Persistent CRM, event-history storage, automated discovery, and Muse runtime compatibility remain separate capabilities and must be tested in the host environment.
+- A local event-history store is provided; a full persistent CRM, automated discovery, and host-specific compatibility remain separate capabilities and must be tested in the host environment.
 
 
 ## Enforced suppression and lifecycle controls
 
-The shared the shared controls module module is mandatory for every
+The shared controls module is mandatory for every
 agent that prepares contact-ready output or changes lifecycle state. It uses
 only the Python standard library and a single shared SQLite database per
 workspace. All agents must use the same database path; a missing/unreadable
@@ -53,6 +54,13 @@ store blocks contact eligibility.
   `python runtime/acquisition_runtime.py export-csv records.json contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3`
 - Audit export must be explicitly requested:
   `python runtime/acquisition_runtime.py export-csv records.json audit.csv --purpose audit`
+
+Initialize the shared store once per workspace (and configure every agent to
+use this exact same path):
+
+```bash
+python -c "from runtime.acquisition_controls import initialize_controls_store; initialize_controls_store('data/acquisition-controls.sqlite3')"
+```
 
 The contact approval object must identify the human approver, timestamp,
 campaign, and approved channels. Approval does not override suppression and

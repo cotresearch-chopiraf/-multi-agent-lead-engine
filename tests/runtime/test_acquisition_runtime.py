@@ -27,6 +27,13 @@ def record(**overrides):
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_rejects_non_object_and_unknown_properties(self):
+        self.assertTrue(any("record must be an object" in e
+                            for e in runtime.validate_record(["not", "an", "object"])))
+        bad = record(unexpected_agent_field="must not pass")
+        self.assertTrue(any("unknown properties are not allowed" in e
+                            for e in runtime.validate_record(bad)))
+
     def test_valid_customer_record(self):
         self.assertEqual(runtime.validate_record(record()), [])
 

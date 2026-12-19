@@ -365,7 +365,8 @@
               "offered",
               "hired",
               "declined",
-              "withdrawn"
+              "withdrawn",
+              "interviewing"
             ]
           },
           "lifecycle_approval": {
@@ -450,7 +451,8 @@
               "offered",
               "hired",
               "declined",
-              "withdrawn"
+              "withdrawn",
+              "interviewing"
             ]
           }
         },

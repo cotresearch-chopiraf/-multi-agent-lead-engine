@@ -102,6 +102,14 @@ def _db(path: str | Path) -> sqlite3.Connection:
       setting_json TEXT NOT NULL,
       changed_at TEXT NOT NULL
     );
+    CREATE TRIGGER IF NOT EXISTS outreach_settings_history_no_update
+      BEFORE UPDATE ON outreach_settings_history BEGIN
+        SELECT RAISE(ABORT, 'outreach_settings_history is append-only');
+      END;
+    CREATE TRIGGER IF NOT EXISTS outreach_settings_history_no_delete
+      BEFORE DELETE ON outreach_settings_history BEGIN
+        SELECT RAISE(ABORT, 'outreach_settings_history is append-only');
+      END;
     CREATE TRIGGER IF NOT EXISTS outreach_events_no_delete
       BEFORE DELETE ON outreach_events BEGIN
         SELECT RAISE(ABORT, 'outreach_events is append-only');

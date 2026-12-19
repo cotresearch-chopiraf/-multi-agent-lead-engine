@@ -23,7 +23,7 @@ This policy applies across customer and workforce acquisition. It supplements th
 - Check suppression immediately before preparing any contact action and again before any approved send.
 - An opt-out, explicit refusal, or negative response blocks further promotional follow-up unless a new lawful basis and explicit user instruction are established.
 - Public visibility or a published business email is not consent.
-- Research and drafts do not authorize sending. Sending requires explicit approval for the exact campaign, audience, channel, and content.
+- Research and drafts do not by themselves authorize sending. First-touch automation may run only for a campaign explicitly enabled by its owner and only when the host enforces the owner's configurable deployment/account sending limit, shared account counter, suppression checks, and real pause controls. Do not hardcode a universal limit or fallback. Incoming replies remain drafts for the user to send. Contact-list preparation/export never triggers sending. Any follow-up or negotiation commitment outside owner-defined boundaries must be escalated.
 - Never erase suppression history merely to make a record eligible again.
 
 ## Data minimization, retention, and deletion

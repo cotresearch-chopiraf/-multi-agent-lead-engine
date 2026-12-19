@@ -225,6 +225,14 @@ class AcquisitionControlTests(unittest.TestCase):
             transition_status(self.db, item, "opted_out", "operator", "opt out")
         self.assertEqual(len(lifecycle_history(self.db, "customer-1")), 1)
 
+    def test_stale_record_cannot_overwrite_authoritative_suppression_state(self):
+        stale = dict(self.record)
+        suppress_record(self.db, self.record, "unsubscribe requested",
+                        opted_out=True, actor="human")
+        with self.assertRaisesRegex(ValueError, "Stale record state"):
+            suppress_record(self.db, stale, "second stale attempt",
+                            opted_out=False, actor="agent")
+
     def test_suppression_writes_terminal_status_and_history(self):
         updated = suppress_record(self.db, self.record, "unsubscribe requested",
                                   opted_out=True, actor="human")

@@ -64,7 +64,7 @@ def _db(path: str | Path) -> sqlite3.Connection:
       prospect_id TEXT NOT NULL,
       agent_id TEXT NOT NULL,
       recipient_email TEXT,
-      status TEXT NOT NULL CHECK(status IN ('reserved','sent','failed')),
+      status TEXT NOT NULL CHECK(status IN ('reserved','sent','failed','cancelled_before_send')),
       created_at TEXT NOT NULL,
       sent_at TEXT,
       provider_message_id TEXT,
@@ -94,6 +94,36 @@ def _db(path: str | Path) -> sqlite3.Connection:
       occurred_at TEXT NOT NULL,
       UNIQUE(account_id,event_type,evidence_ref)
     );
+    CREATE TABLE IF NOT EXISTS outreach_settings_history (
+      history_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id TEXT NOT NULL,
+      setting_type TEXT NOT NULL,
+      setting_key TEXT NOT NULL,
+      setting_json TEXT NOT NULL,
+      changed_at TEXT NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS outreach_events_no_delete
+      BEFORE DELETE ON outreach_events BEGIN
+        SELECT RAISE(ABORT, 'outreach_events is append-only');
+      END;
+    CREATE TRIGGER IF NOT EXISTS outreach_events_no_update
+      BEFORE UPDATE ON outreach_events BEGIN
+        SELECT RAISE(ABORT, 'outreach_events is append-only');
+      END;
+    CREATE TRIGGER IF NOT EXISTS outbound_attempts_no_delete
+      BEFORE DELETE ON outbound_attempts BEGIN
+        SELECT RAISE(ABORT, 'outbound_attempts is append-only');
+      END;
+    CREATE TRIGGER IF NOT EXISTS outbound_recipients_no_delete
+      BEFORE DELETE ON outbound_recipients BEGIN
+        SELECT RAISE(ABORT, 'outbound_recipients is append-only');
+      END;
+    CREATE TRIGGER IF NOT EXISTS outbound_attempts_status_guard
+      BEFORE UPDATE OF status ON outbound_attempts
+      WHEN NOT (OLD.status='reserved' AND NEW.status IN ('sent','failed','cancelled_before_send'))
+      BEGIN
+        SELECT RAISE(ABORT, 'invalid outbound_attempts status transition');
+      END;
     CREATE TABLE IF NOT EXISTS inbound_processing (
       account_id TEXT NOT NULL,
       message_id TEXT NOT NULL,
@@ -154,6 +184,11 @@ def configure_account_limit(
                window_seconds=excluded.window_seconds,updated_at=excluded.updated_at""",
             (account_id, message_limit, window_seconds, _stamp()),
         )
+        db.execute(
+            "INSERT INTO outreach_settings_history(account_id,setting_type,setting_key,setting_json,changed_at) VALUES (?,?,?,?,?)",
+            (account_id, "account_limit", account_id,
+             json.dumps({"message_limit": message_limit, "window_seconds": window_seconds}, sort_keys=True), _stamp()),
+        )
     return get_account_policy(db_path, account_id)
 
 
@@ -183,6 +218,10 @@ def set_campaign_enabled(
                enabled=excluded.enabled,updated_at=excluded.updated_at""",
             (account_id, campaign_id, int(enabled), _stamp()),
         )
+        db.execute(
+            "INSERT INTO outreach_settings_history(account_id,setting_type,setting_key,setting_json,changed_at) VALUES (?,?,?,?,?)",
+            (account_id, "campaign_enabled", campaign_id, json.dumps({"enabled": enabled}, sort_keys=True), _stamp()),
+        )
 
 
 def set_pause(
@@ -208,6 +247,11 @@ def set_pause(
                ON CONFLICT(account_id,scope,scope_id) DO UPDATE SET
                paused=excluded.paused,reason=excluded.reason,updated_at=excluded.updated_at""",
             (account_id, scope, scope_id, int(paused), reason, _stamp()),
+        )
+        db.execute(
+            "INSERT INTO outreach_settings_history(account_id,setting_type,setting_key,setting_json,changed_at) VALUES (?,?,?,?,?)",
+            (account_id, "pause", scope + ":" + scope_id,
+             json.dumps({"paused": paused, "reason": reason}, sort_keys=True), _stamp()),
         )
 
 

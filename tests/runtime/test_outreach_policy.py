@@ -262,6 +262,55 @@ class EmailNormalizationRegressionTests(unittest.TestCase):
         self.assertEqual(normalize_email("Person@Example.com"),
                          normalize_email("person+sales@example.com"))
 
+class AppendOnlyAuditRegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "audit.sqlite3"
+        initialize_controls_store(self.db)
+        self.account = "audit@example.test"
+        self.now = datetime.now(timezone.utc)
+        configure_account_limit(self.db, self.account, 3, 3600, owner_verifier=owner_ok)
+        set_campaign_enabled(self.db, self.account, "campaign-1", True, owner_verifier=owner_ok)
+        reserve_first_touch(
+            self.db, account_id=self.account, message_key="attempt-1",
+            campaign_id="campaign-1", prospect_id="prospect-1", agent_id="agent",
+            record=prospect(), channel="email", sent_sync_evidence_ref="sent-scan",
+            owner_verifier=owner_ok, provider_verifier=provider_ok,
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_outbound_attempt_delete_is_rejected(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db, self.assertRaises(sqlite3.IntegrityError):
+            db.execute("DELETE FROM outbound_attempts WHERE message_key='attempt-1'")
+
+    def test_outbound_recipient_delete_is_rejected(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db, self.assertRaises(sqlite3.IntegrityError):
+            db.execute("DELETE FROM outbound_recipients WHERE message_key='attempt-1'")
+
+    def test_outreach_event_update_and_delete_are_rejected(self):
+        import sqlite3
+        record_outreach_event(
+            self.db, account_id=self.account, campaign_id="campaign-1",
+            prospect_id="prospect-1", event_type="test_event",
+            evidence_ref="evidence-1", evidence_verifier=provider_ok,
+        )
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE outreach_events SET details_json='{}' WHERE evidence_ref='evidence-1'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM outreach_events WHERE evidence_ref='evidence-1'")
+
+    def test_settings_changes_are_recorded_append_only(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            rows = db.execute("SELECT setting_type FROM outreach_settings_history ORDER BY history_id").fetchall()
+        self.assertIn(("account_limit",), rows)
+        self.assertIn(("campaign_enabled",), rows)
+
 
 if __name__ == "__main__":
     unittest.main()

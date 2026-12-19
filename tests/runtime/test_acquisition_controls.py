@@ -1,0 +1,103 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from acquisition_controls import (
+    add_suppression, contact_block_reason, filter_contactable,
+    lifecycle_history, transition_status,
+)
+
+
+class AcquisitionControlTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "controls.sqlite3"
+        # Explicitly initialize the shared control store.
+        add_suppression(self.db, {"id": "seed", "website": "https://seed.example"}, "seed")
+        self.record = {
+            "id": "customer-1", "target_type": "customer", "campaign_id": "camp-a",
+            "status": "approved", "contact_status": "approved",
+            "business_email": "sales@example.com", "website": "https://example.com",
+            "contact_approval": {
+                "approved_by": "human-reviewer", "approved_at": "2026-12-18T10:00:00Z",
+                "campaign_id": "camp-a", "channels": ["email"]
+            }
+        }
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_missing_store_fails_closed(self):
+        missing = Path(self.temp.name) / "missing.sqlite3"
+        self.assertEqual(contact_block_reason(self.record, "email", missing),
+                         "suppression_store_unavailable")
+
+    def test_explicit_approval_and_empty_store_allow_reviewed_contact(self):
+        self.assertIsNone(contact_block_reason(self.record, "email", self.db))
+
+    def test_campaign_mismatch_blocks(self):
+        item = dict(self.record, contact_approval=dict(self.record["contact_approval"], campaign_id="other"))
+        self.assertEqual(contact_block_reason(item, "email", self.db), "approval_campaign_mismatch")
+
+    def test_channel_mismatch_blocks(self):
+        self.assertEqual(contact_block_reason(self.record, "phone", self.db), "channel_not_approved")
+
+    def test_no_human_approval_blocks(self):
+        item = dict(self.record, contact_approval=None)
+        self.assertEqual(contact_block_reason(item, "email", self.db), "explicit_contact_approval_missing")
+
+    def test_record_optout_blocks_even_with_approval(self):
+        item = dict(self.record, status="opted_out")
+        self.assertEqual(contact_block_reason(item, "email", self.db), "record_is_suppressed_or_opted_out")
+
+    def test_global_suppression_crosses_campaigns_and_channels(self):
+        add_suppression(self.db, self.record, "user opted out")
+        other = dict(self.record, campaign_id="camp-b",
+                     contact_approval=dict(self.record["contact_approval"], campaign_id="camp-b",
+                                           channels=["email", "phone"]))
+        self.assertEqual(contact_block_reason(other, "phone", self.db),
+                         "suppression_match_or_identity_unverifiable")
+
+    def test_missing_identity_fails_closed(self):
+        item = dict(self.record, business_email=None, website=None)
+        self.assertEqual(contact_block_reason(item, "email", self.db),
+                         "suppression_match_or_identity_unverifiable")
+
+    def test_filter_returns_only_allowed_and_reasons_for_blocked(self):
+        add_suppression(self.db, self.record, "do not contact")
+        allowed, blocked = filter_contactable([self.record], "email", self.db)
+        self.assertEqual(allowed, [])
+        self.assertEqual(blocked[0]["reason"], "suppression_match_or_identity_unverifiable")
+
+    def test_customer_transition_is_recorded(self):
+        item = dict(self.record, status="opportunity")
+        updated = transition_status(self.db, item, "won", "operator", "contract signed")
+        self.assertEqual(updated["status"], "won")
+        history = lifecycle_history(self.db, "customer-1")
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["from_status"], "opportunity")
+        self.assertEqual(history[0]["to_status"], "won")
+        self.assertEqual(history[0]["actor"], "operator")
+
+    def test_illegal_customer_transition_is_rejected_without_mutation(self):
+        item = dict(self.record, status="discovered")
+        with self.assertRaises(ValueError):
+            transition_status(self.db, item, "won", "operator", "invalid jump")
+        self.assertEqual(item["status"], "discovered")
+        self.assertEqual(lifecycle_history(self.db, "customer-1"), [])
+
+    def test_workforce_cannot_be_marked_won(self):
+        candidate = dict(self.record, id="candidate-1", target_type="workforce",
+                         status="offered", customer_fit=None, workforce_fit={"skills": ["Python"]})
+        with self.assertRaises(ValueError):
+            transition_status(self.db, candidate, "won", "operator", "invalid workforce terminal")
+
+    def test_contact_transition_requires_separate_gate(self):
+        item = dict(self.record, status="approved")
+        with self.assertRaisesRegex(ValueError, "separate contact approval gate"):
+            transition_status(self.db, item, "contacted", "operator", "attempt")
+        self.assertEqual(lifecycle_history(self.db, "customer-1"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

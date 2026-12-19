@@ -1,0 +1,207 @@
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from runtime.outreach_policy import (
+    configure_account_limit, get_account_policy, set_campaign_enabled, set_pause,
+    reserve_first_touch, confirm_sent, fail_send, record_external_sent,
+    register_inbound, mark_inbound_drafted, inbound_state,
+    record_outreach_event, outreach_history,
+)
+from runtime.acquisition_controls import initialize_controls_store
+
+
+def owner_ok(**_kwargs):
+    return True
+
+
+def provider_ok(**_kwargs):
+    return True
+
+
+def prospect():
+    return {
+        "id": "prospect-1", "campaign_id": "campaign-1",
+        "target_type": "customer", "status": "approved",
+        "contact_status": "approved", "business_email": "person@example.test",
+        "website": "https://example.test",
+    }
+
+
+class OutreachPolicyTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "shared.sqlite3"
+        initialize_controls_store(self.db)
+        self.account = "mailbox@example.test"
+        self.now = datetime.now(timezone.utc)
+        self.record = prospect()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def configure(self, limit=2, window=86400):
+        configure_account_limit(
+            self.db, self.account, limit, window, owner_verifier=owner_ok
+        )
+        set_campaign_enabled(
+            self.db, self.account, "campaign-1", True, owner_verifier=owner_ok
+        )
+
+    def reserve(self, message_key, agent="agent-a"):
+        return reserve_first_touch(
+            self.db, account_id=self.account, message_key=message_key,
+            campaign_id="campaign-1", prospect_id="prospect-1",
+            agent_id=agent, record=self.record, channel="email",
+            owner_verifier=owner_ok, now=self.now,
+        )
+
+    def test_no_universal_default_and_missing_limit_blocks(self):
+        self.assertIsNone(get_account_policy(self.db, self.account))
+        set_campaign_enabled(
+            self.db, self.account, "campaign-1", True, owner_verifier=owner_ok
+        )
+        with self.assertRaisesRegex(PermissionError, "not configured"):
+            self.reserve("message-1")
+
+    def test_owner_configuration_requires_trusted_verifier(self):
+        with self.assertRaisesRegex(PermissionError, "verification is unavailable"):
+            configure_account_limit(self.db, self.account, 100, 86400)
+        self.configure(limit=17, window=3600)
+        self.assertEqual(get_account_policy(self.db, self.account)["message_limit"], 17)
+        self.assertEqual(get_account_policy(self.db, self.account)["window_seconds"], 3600)
+
+    def test_limit_is_shared_across_agents_on_same_account(self):
+        self.configure(limit=1)
+        self.reserve("first", "agent-one")
+        with self.assertRaisesRegex(PermissionError, "limit reached"):
+            self.reserve("second", "agent-two")
+
+    def test_failed_provider_send_releases_reserved_slot(self):
+        self.configure(limit=1)
+        self.reserve("first")
+        fail_send(self.db, self.account, "first", "provider-error-confirmed")
+        self.assertEqual(self.reserve("second")["status"], "reserved")
+
+    def test_duplicate_message_key_cannot_be_reserved_twice(self):
+        self.configure()
+        self.reserve("same-message")
+        with self.assertRaisesRegex(ValueError, "Duplicate message key"):
+            self.reserve("same-message", "agent-two")
+
+    def test_account_campaign_and_prospect_pauses_block(self):
+        self.configure()
+        set_pause(self.db, self.account, "campaign", "campaign-1",
+                  paused=True, reason="owner pause", owner_verifier=owner_ok)
+        with self.assertRaisesRegex(PermissionError, "paused:campaign"):
+            self.reserve("paused-campaign")
+        set_pause(self.db, self.account, "campaign", "campaign-1",
+                  paused=False, reason="owner resume", owner_verifier=owner_ok)
+        set_pause(self.db, self.account, "prospect", "prospect-1",
+                  paused=True, reason="stop this person", owner_verifier=owner_ok)
+        with self.assertRaisesRegex(PermissionError, "paused:prospect"):
+            self.reserve("paused-prospect")
+
+    def test_account_pause_is_shared_by_every_campaign_and_agent(self):
+        self.configure()
+        set_pause(self.db, self.account, "account", paused=True,
+                  reason="freeze all outreach", owner_verifier=owner_ok)
+        with self.assertRaisesRegex(PermissionError, "paused:account"):
+            self.reserve("paused-account")
+
+    def test_campaign_must_be_explicitly_enabled(self):
+        configure_account_limit(
+            self.db, self.account, 5, 86400, owner_verifier=owner_ok
+        )
+        with self.assertRaisesRegex(PermissionError, "not explicitly enabled"):
+            self.reserve("not-enabled")
+
+    def test_send_confirmation_requires_provider_evidence(self):
+        self.configure()
+        self.reserve("first")
+        with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):
+            confirm_sent(self.db, self.account, "first", "gmail-msg-1", "gmail:sent/1")
+        confirm_sent(
+            self.db, self.account, "first", "gmail-msg-1", "gmail:sent/1",
+            provider_verifier=provider_ok,
+        )
+        self.assertEqual(outreach_history(self.db, self.account)[0]["event_type"],
+                         "first_touch_sent")
+
+    def test_external_sends_are_counted_only_with_provider_verification(self):
+        with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):
+            record_external_sent(
+                self.db, self.account, "gmail-msg-outside", self.now, "gmail:sent/outside"
+            )
+        record_external_sent(
+            self.db, self.account, "gmail-msg-outside", self.now, "gmail:sent/outside",
+            provider_verifier=provider_ok,
+        )
+        self.configure(limit=1)
+        with self.assertRaisesRegex(PermissionError, "limit reached"):
+            self.reserve("after-external-send")
+
+    def test_suppression_blocks_even_when_owner_and_campaign_are_enabled(self):
+        self.configure()
+        from runtime.acquisition_controls import add_suppression
+        add_suppression(self.db, self.record, "unsubscribe")
+        with self.assertRaisesRegex(PermissionError, "suppressed"):
+            self.reserve("suppressed")
+
+    def test_inbound_message_is_idempotent_and_draft_is_linked(self):
+        first = register_inbound(
+            self.db, account_id=self.account, message_id="in-1",
+            thread_id="thread-1", evidence_ref="gmail:message/in-1",
+            campaign_id="campaign-1", prospect_id="prospect-1",
+            provider_verifier=provider_ok,
+        )
+        second = register_inbound(
+            self.db, account_id=self.account, message_id="in-1",
+            thread_id="thread-1", evidence_ref="gmail:message/in-1",
+            campaign_id="campaign-1", prospect_id="prospect-1",
+            provider_verifier=provider_ok,
+        )
+        self.assertTrue(first)
+        self.assertFalse(second)
+        mark_inbound_drafted(
+            self.db, self.account, "in-1", "draft-1",
+            provider_verifier=provider_ok,
+        )
+        self.assertEqual(inbound_state(self.db, self.account, "in-1")["status"], "drafted")
+        self.assertEqual(inbound_state(self.db, self.account, "in-1")["draft_id"], "draft-1")
+
+    def test_inbound_and_draft_records_fail_without_provider_verifier(self):
+        with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):
+            register_inbound(
+                self.db, account_id=self.account, message_id="in-2",
+                thread_id="thread-2", evidence_ref="unverified",
+            )
+        with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):
+            mark_inbound_drafted(self.db, self.account, "in-2", "draft-2")
+
+    def test_general_events_require_evidence_verification(self):
+        with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):
+            record_outreach_event(
+                self.db, account_id=self.account, campaign_id="campaign-1",
+                prospect_id="prospect-1", event_type="negotiation",
+                evidence_ref="invented",
+            )
+        record_outreach_event(
+            self.db, account_id=self.account, campaign_id="campaign-1",
+            prospect_id="prospect-1", event_type="negotiation",
+            evidence_ref="gmail:thread/123", evidence_verifier=provider_ok,
+            details={"summary": "Price discussion"},
+        )
+        self.assertEqual(outreach_history(self.db, self.account)[0]["event_type"],
+                         "negotiation")
+
+    def test_unapproved_prospect_state_blocks_reservation(self):
+        self.configure()
+        self.record["contact_status"] = "not_reviewed"
+        with self.assertRaisesRegex(PermissionError, "contact status is not approved"):
+            self.reserve("unreviewed")
+
+
+if __name__ == "__main__":
+    unittest.main()

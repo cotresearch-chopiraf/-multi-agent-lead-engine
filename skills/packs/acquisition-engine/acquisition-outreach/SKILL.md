@@ -42,6 +42,21 @@ Incoming replies remain draft-only for human review and sending.
 10. Negotiate only within owner-configured commercial boundaries. Escalate requests, discounts, commitments, or terms outside those boundaries to the owner without accepting or promising them.
 11. Respect global, project/campaign, and individual-prospect pause commands. Resume only after an explicit owner command and a verified runtime state change.
 
+## Runtime enforcement
+
+Use the shared `runtime/outreach_policy.py` module from the generated package;
+never implement a per-agent counter or a skill-local pause flag.
+
+- Configure the account limit and rolling window only through a trusted owner action. There is no default or universal number.
+- Explicitly enable the campaign through the trusted owner control.
+- Before each send, reconcile the account's Sent folder for the complete configured rolling window, import every external/manual send, and require provider-verifiable evidence that the reconciliation completed.
+- Reserve the message through `reserve_first_touch`. It requires trusted owner and provider verifiers, an approved prospect state, a campaign enabled by the owner, suppression clearance, no active pause, deduplication, and remaining account-wide allowance.
+- Use the authenticated Gmail sender only after reservation. Confirm with `confirm_sent` only after Gmail returns a sent message ID and the host verifies that message. Keep ambiguous attempts reserved until reconciled; release only definitive failures.
+- Route global, project/campaign, and prospect pause/resume commands to `set_pause` through the trusted owner control. The host must enforce the pause at the actual send boundary.
+- Register inbound Gmail message IDs with `register_inbound`, read the thread, create a Gmail draft, then verify and link it with `mark_inbound_drafted`. Never send the reply automatically.
+
+If the host cannot securely provide owner/provider verification, reconcile the full Sent folder, share one database across agents, or enforce pause state at send time, automatic sending remains blocked.
+
 ## Inbox monitoring cadence
 
 The requested operating cadence is hourly. This is a scheduling requirement,
@@ -77,6 +92,9 @@ The host/runtime must check pause state at the actual send boundary. If it
 cannot, do not send.
 
 ## Event evidence
+
+Use `record_outreach_event` only with evidence accepted by the trusted host verifier. Provider-confirmed sent events must be recorded through `confirm_sent`; never log a send through a generic event call. The runtime stores event IDs idempotently.
+
 
 Record distinct, evidence-backed events for prospect qualification, draft
 creation, confirmed first-touch send, inbound message receipt, reply analysis,

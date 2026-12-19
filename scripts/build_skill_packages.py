@@ -127,7 +127,7 @@ def copy_skill(source:Path,destination:Path,folder:str)->list[Path]:
  # Ship the shared enforcement module with every native specialist package.
  controls_target_dir=destination/"references"/"runtime"
  controls_target_dir.mkdir(parents=True,exist_ok=True)
- for runtime_name in ("acquisition_controls.py","acquisition_runtime.py","outreach_policy.py"):
+ for runtime_name in ("acquisition_controls.py","acquisition_runtime.py","outreach_policy.py","gmail_outreach.py"):
   runtime_source=ROOT/"runtime"/runtime_name
   runtime_target=controls_target_dir/runtime_name
   shutil.copy2(runtime_source,runtime_target); output.append(runtime_target)

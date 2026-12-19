@@ -51,10 +51,13 @@ Never upgrade a status based on another agent's test or an assumed import path.
 ## Runtime enforcement boundary
 
 The universal package contains the shared Python validator, SQLite record store,
-global suppression ledger, and lifecycle transition controls. The consumer Muse
-app's Markdown handoff is not itself an executable runtime. If that Muse
-session cannot execute the bundled Python module and access the same durable
-SQLite database used by the other agents, it is limited to research and drafts:
-no contact-ready exports and no claim that suppression/lifecycle enforcement
-ran. A trusted human-approval interface is also required before any external
-contact; the runtime does not authenticate approvers or send messages.
+global suppression ledger, lifecycle controls, and owner-configurable outreach
+policy module. The consumer Muse app's Markdown handoff is not itself an
+executable runtime. It may prepare and export contact lists without sending.
+Automatic first-touch email requires a host that can execute the bundled Python
+runtime, share one durable SQLite database across agents, protect trusted owner
+and provider-verification callbacks, reconcile the account's Sent mailbox, and
+enforce pause state at the actual send boundary. If any of these are missing,
+automatic sending remains disabled. Replies must be saved as drafts for the
+user to send. Hourly inbox monitoring requires a real, verified scheduler and
+Gmail connector; the playbook alone does not install either.

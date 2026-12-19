@@ -71,6 +71,51 @@ def _connect(db_path: str | Path) -> sqlite3.Connection:
         workspace_id TEXT NOT NULL, id TEXT NOT NULL, campaign_id TEXT NOT NULL,
         target_type TEXT NOT NULL, status TEXT NOT NULL, record_json TEXT NOT NULL,
         updated_at TEXT NOT NULL, PRIMARY KEY(workspace_id,id))""")
+    # Database-level guardrails protect against accidental direct SQL edits.
+    # They are not a security boundary against an owner who can alter the DB schema.
+    db.executescript("""
+        CREATE TRIGGER IF NOT EXISTS prospects_initial_state_only
+        BEFORE INSERT ON prospects
+        WHEN NEW.status NOT IN ('discovered', 'suppressed', 'opted_out')
+        BEGIN
+            SELECT RAISE(ABORT, 'new records must start in discovered state');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS prospects_status_requires_lifecycle_event
+        BEFORE UPDATE OF status ON prospects
+        WHEN NEW.status <> OLD.status AND NOT EXISTS (
+            SELECT 1 FROM lifecycle_events
+            WHERE record_id = NEW.id AND target_type = NEW.target_type
+              AND from_status = OLD.status AND to_status = NEW.status
+        )
+        BEGIN
+            SELECT RAISE(ABORT, 'status changes require a lifecycle event');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS lifecycle_events_no_update
+        BEFORE UPDATE ON lifecycle_events
+        BEGIN
+            SELECT RAISE(ABORT, 'lifecycle history is append-only');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS lifecycle_events_no_delete
+        BEFORE DELETE ON lifecycle_events
+        BEGIN
+            SELECT RAISE(ABORT, 'lifecycle history is append-only');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS suppression_no_update
+        BEFORE UPDATE ON suppression
+        BEGIN
+            SELECT RAISE(ABORT, 'suppression entries are immutable');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS suppression_no_delete
+        BEFORE DELETE ON suppression
+        BEGIN
+            SELECT RAISE(ABORT, 'suppression entries are immutable');
+        END;
+    """)
     return db
 
 

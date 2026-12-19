@@ -1,0 +1,199 @@
+"""Shared, fail-closed controls for acquisition workflows.
+
+Uses only the Python standard library. All agents must use the same SQLite
+database path for suppression and lifecycle events.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+CUSTOMER_TRANSITIONS = {
+    "discovered": {"researched", "review_needed", "rejected"},
+    "researched": {"enriched", "review_needed", "rejected"},
+    "enriched": {"verified", "review_needed", "rejected"},
+    "verified": {"qualified", "review_needed", "rejected"},
+    "qualified": {"reviewed", "rejected"},
+    "review_needed": {"researched", "enriched", "verified", "qualified", "rejected"},
+    "reviewed": {"approved", "rejected"},
+    "approved": {"contacted", "sent", "opportunity", "lost"},
+    "contacted": {"replied", "opportunity", "lost"},
+    "sent": {"replied", "opportunity", "lost"},
+    "replied": {"opportunity", "lost"},
+    "opportunity": {"won", "lost"},
+    "rejected": set(), "won": set(), "lost": set(),
+}
+WORKFORCE_TRANSITIONS = {
+    "discovered": {"researched", "review_needed", "rejected"},
+    "researched": {"enriched", "review_needed", "rejected"},
+    "enriched": {"verified", "review_needed", "rejected"},
+    "verified": {"qualified", "review_needed", "rejected"},
+    "qualified": {"reviewed", "rejected"},
+    "review_needed": {"researched", "enriched", "verified", "qualified", "rejected"},
+    "reviewed": {"approved", "rejected"},
+    "approved": {"contacted", "sent"},
+    "contacted": {"replied", "offered", "withdrawn"},
+    "sent": {"replied", "offered", "withdrawn"},
+    "replied": {"offered", "withdrawn"},
+    "offered": {"hired", "declined", "withdrawn"},
+    "rejected": set(), "hired": set(), "declined": set(), "withdrawn": set(),
+}
+BLOCKING_STATES = {"suppressed", "opted_out"}
+VALID_TARGETS = {"customer", "workforce"}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _connect(db_path: str | Path) -> sqlite3.Connection:
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(str(path), timeout=30)
+    db.execute("PRAGMA foreign_keys=ON")
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("""CREATE TABLE IF NOT EXISTS suppression (
+        key_hash TEXT PRIMARY KEY, reason TEXT NOT NULL, scope TEXT NOT NULL,
+        created_at TEXT NOT NULL, source_record_id TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS lifecycle_events (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT, record_id TEXT NOT NULL,
+        target_type TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL,
+        actor TEXT NOT NULL, reason TEXT NOT NULL, occurred_at TEXT NOT NULL)""")
+    return db
+
+
+def _identity_values(record: dict) -> set[str]:
+    values = set()
+    rid = record.get("id")
+    if isinstance(rid, str) and rid.strip():
+        values.add("id:" + rid.strip().lower())
+    email = record.get("business_email")
+    if isinstance(email, str) and email.strip():
+        values.add("email:" + email.strip().lower())
+    phone = record.get("public_business_phone")
+    if isinstance(phone, str) and phone.strip():
+        digits = re.sub(r"\\D", "", phone)
+        if digits:
+            values.add("phone:" + digits)
+    profile = record.get("public_professional_url")
+    if isinstance(profile, str) and profile.strip():
+        values.add("profile:" + profile.rstrip("/").lower())
+    website = record.get("website")
+    if isinstance(website, str):
+        host = (urlparse(website).hostname or "").lower().removeprefix("www.")
+        if host:
+            values.add("domain:" + host)
+    return values
+
+
+def _hash(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def add_suppression(db_path: str | Path, record: dict, reason: str,
+                    scope: str = "global") -> int:
+    """Add durable suppression. Global scope covers every campaign and channel."""
+    if not reason.strip():
+        raise ValueError("A suppression reason is required")
+    keys = _identity_values(record)
+    if not keys:
+        raise ValueError("Cannot persist suppression without a stable identifier")
+    with _connect(db_path) as db:
+        for key in keys:
+            db.execute("INSERT OR IGNORE INTO suppression VALUES (?, ?, ?, ?, ?)",
+                       (_hash(key), reason.strip(), scope, _now(), str(record.get("id", ""))))
+        return len(keys)
+
+
+def suppression_matches(db_path: str | Path, record: dict) -> bool:
+    keys = _identity_values(record)
+    if not keys:
+        return True  # no reliable identity: fail closed
+    with _connect(db_path) as db:
+        for key in keys:
+            row = db.execute("SELECT 1 FROM suppression WHERE key_hash=? LIMIT 1",
+                             (_hash(key),)).fetchone()
+            if row:
+                return True
+    return False
+
+
+def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str | None:
+    """Return a block reason, or None only when every mandatory gate passes."""
+    if not isinstance(record, dict) or record.get("target_type") not in VALID_TARGETS:
+        return "invalid_or_missing_target_type"
+    if record.get("status") in BLOCKING_STATES or record.get("contact_status") in BLOCKING_STATES:
+        return "record_is_suppressed_or_opted_out"
+    if not channel or not isinstance(channel, str):
+        return "channel_not_specified"
+    approval = record.get("contact_approval")
+    if not isinstance(approval, dict):
+        return "explicit_contact_approval_missing"
+    if not all(isinstance(approval.get(k), str) and approval[k].strip()
+               for k in ("approved_by", "approved_at", "campaign_id")):
+        return "contact_approval_incomplete"
+    try:
+        dt = datetime.fromisoformat(approval["approved_at"].replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            return "contact_approval_timestamp_invalid"
+    except ValueError:
+        return "contact_approval_timestamp_invalid"
+    if approval["campaign_id"] != record.get("campaign_id"):
+        return "approval_campaign_mismatch"
+    if channel not in approval.get("channels", []):
+        return "channel_not_approved"
+    if record.get("contact_status") != "approved":
+        return "contact_status_not_approved"
+    if suppression_matches(db_path, record):
+        return "suppression_match_or_identity_unverifiable"
+    return None
+
+
+def transition_status(db_path: str | Path, record: dict, new_status: str,
+                      actor: str, reason: str) -> dict:
+    """Validate a path-specific transition and append its immutable audit event."""
+    if not isinstance(record, dict) or record.get("target_type") not in VALID_TARGETS:
+        raise ValueError("Record target_type must be customer or workforce")
+    if not all(isinstance(x, str) and x.strip() for x in (actor, reason, new_status)):
+        raise ValueError("actor, reason and new_status are required")
+    old = record.get("status")
+    graph = CUSTOMER_TRANSITIONS if record["target_type"] == "customer" else WORKFORCE_TRANSITIONS
+    if old not in graph:
+        raise ValueError(f"Unknown {record['target_type']} lifecycle state: {old}")
+    if new_status not in graph[old]:
+        raise ValueError(f"Illegal {record['target_type']} transition: {old} -> {new_status}")
+    if new_status in {"contacted", "sent"}:
+        raise ValueError("Contact states require the separate contact approval gate")
+    with _connect(db_path) as db:
+        db.execute("INSERT INTO lifecycle_events "
+                   "(record_id,target_type,from_status,to_status,actor,reason,occurred_at) "
+                   "VALUES (?,?,?,?,?,?,?)",
+                   (str(record.get("id", "")), record["target_type"], old, new_status,
+                    actor.strip(), reason.strip(), _now()))
+    updated = dict(record)
+    updated["status"] = new_status
+    updated["updated_at"] = _now()
+    return updated
+
+
+def lifecycle_history(db_path: str | Path, record_id: str) -> list[dict]:
+    with _connect(db_path) as db:
+        db.row_factory = sqlite3.Row
+        rows = db.execute("SELECT record_id,target_type,from_status,to_status,actor,reason,occurred_at "
+                          "FROM lifecycle_events WHERE record_id=? ORDER BY event_id",
+                          (record_id,)).fetchall()
+        return [dict(row) for row in rows]
+
+
+def filter_contactable(records: list[dict], channel: str, db_path: str | Path) -> tuple[list[dict], list[dict]]:
+    allowed, blocked = [], []
+    for record in records:
+        reason = contact_block_reason(record, channel, db_path)
+        (allowed if reason is None else blocked).append(
+            record if reason is None else {"id": record.get("id"), "reason": reason})
+    return allowed, blocked

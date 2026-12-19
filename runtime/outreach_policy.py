@@ -110,6 +110,17 @@ def _verify_owner(verifier: Callable[..., bool] | None, action: str, **context: 
         raise PermissionError("Owner authorization was not verified")
 
 
+def _verify_provider(verifier: Callable[..., bool] | None, action: str, **context: str) -> None:
+    if not callable(verifier):
+        raise PermissionError("Trusted provider evidence verifier is unavailable")
+    try:
+        valid = verifier(action=action, **context)
+    except Exception as exc:
+        raise PermissionError("Provider evidence verification failed closed") from exc
+    if valid is not True:
+        raise PermissionError("Provider evidence was not verified")
+
+
 def configure_account_limit(
     db_path: str | Path, account_id: str, message_limit: int,
     window_seconds: int, *, owner_verifier: Callable[..., bool] | None = None,
@@ -287,9 +298,13 @@ def reserve_first_touch(
 def confirm_sent(
     db_path: str | Path, account_id: str, message_key: str,
     provider_message_id: str, evidence_ref: str,
+    *, provider_verifier: Callable[..., bool] | None = None,
 ) -> None:
     provider_message_id = _required_text(provider_message_id, "provider_message_id")
     evidence_ref = _required_text(evidence_ref, "evidence_ref")
+    _verify_provider(provider_verifier, "verify_sent_message",
+                     account_id=account_id, provider_message_id=provider_message_id,
+                     evidence_ref=evidence_ref)
     with _db(db_path) as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
@@ -333,10 +348,14 @@ def fail_send(db_path: str | Path, account_id: str, message_key: str,
 def record_external_sent(
     db_path: str | Path, account_id: str, provider_message_id: str,
     occurred_at: datetime, evidence_ref: str,
+    *, provider_verifier: Callable[..., bool] | None = None,
 ) -> None:
     """Import a sent message made outside this runtime into the shared account counter."""
     provider_message_id = _required_text(provider_message_id, "provider_message_id")
     evidence_ref = _required_text(evidence_ref, "evidence_ref")
+    _verify_provider(provider_verifier, "verify_sent_message",
+                     account_id=account_id, provider_message_id=provider_message_id,
+                     evidence_ref=evidence_ref)
     if occurred_at.tzinfo is None:
         raise ValueError("occurred_at must be timezone-aware")
     key = "provider:" + provider_message_id
@@ -367,6 +386,7 @@ def record_outreach_event(
     db_path: str | Path, *, account_id: str, campaign_id: str,
     prospect_id: str, event_type: str, evidence_ref: str,
     details: dict | None = None,
+    evidence_verifier: Callable[..., bool] | None = None,
 ) -> None:
     allowed = {
         "prospect_qualified", "draft_created", "inbound_received",
@@ -379,6 +399,10 @@ def record_outreach_event(
     evidence_ref = _required_text(evidence_ref, "evidence_ref")
     if not isinstance(details or {}, dict):
         raise ValueError("details must be an object")
+    _verify_provider(evidence_verifier, "verify_outreach_event",
+                     account_id=account_id, campaign_id=campaign_id,
+                     prospect_id=prospect_id, event_type=event_type,
+                     evidence_ref=evidence_ref)
     with _db(db_path) as db:
         _event(db, account_id, campaign_id, prospect_id,
                event_type, evidence_ref, details or {})
@@ -388,12 +412,16 @@ def register_inbound(
     db_path: str | Path, *, account_id: str, message_id: str,
     thread_id: str, evidence_ref: str, campaign_id: str | None = None,
     prospect_id: str | None = None,
+    provider_verifier: Callable[..., bool] | None = None,
 ) -> bool:
     """Register a provider message once. Returns False for an already-seen ID."""
     account_id = _required_text(account_id, "account_id")
     message_id = _required_text(message_id, "message_id")
     thread_id = _required_text(thread_id, "thread_id")
     evidence_ref = _required_text(evidence_ref, "evidence_ref")
+    _verify_provider(provider_verifier, "verify_inbound_message",
+                     account_id=account_id, message_id=message_id,
+                     thread_id=thread_id, evidence_ref=evidence_ref)
     with _db(db_path) as db:
         cursor = db.execute(
             """INSERT OR IGNORE INTO inbound_processing
@@ -411,8 +439,11 @@ def register_inbound(
 
 
 def mark_inbound_drafted(db_path: str | Path, account_id: str,
-                         message_id: str, draft_id: str) -> None:
+                         message_id: str, draft_id: str, *,
+                         provider_verifier: Callable[..., bool] | None = None) -> None:
     draft_id = _required_text(draft_id, "draft_id")
+    _verify_provider(provider_verifier, "verify_gmail_draft",
+                     account_id=account_id, message_id=message_id, draft_id=draft_id)
     with _db(db_path) as db:
         row = db.execute(
             "SELECT campaign_id,prospect_id,status FROM inbound_processing "

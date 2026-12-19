@@ -144,6 +144,16 @@ class OutreachPolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError, "limit reached"):
             self.reserve("after-external-send")
 
+    def test_manual_sent_to_prospect_blocks_duplicate_first_touch(self):
+        record_external_sent(
+            self.db, self.account, "manual-sent-1", self.now,
+            "gmail:sent/manual-sent-1", recipient_email="person@example.test",
+            provider_verifier=provider_ok,
+        )
+        self.configure(limit=20)
+        with self.assertRaisesRegex(PermissionError, "already has a reserved or confirmed"):
+            self.reserve("duplicate-after-manual-send")
+
     def test_suppression_blocks_even_when_owner_and_campaign_are_enabled(self):
         self.configure()
         from runtime.acquisition_controls import add_suppression

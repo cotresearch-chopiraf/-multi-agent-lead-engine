@@ -1,5 +1,5 @@
 ---
-name: target-qualification
+name: acquisition-target-qualification
 description: Qualify customer prospects or workforce candidates using separate, explicit evidence-based rubrics.
 version: 1.0.0
 mode: portable

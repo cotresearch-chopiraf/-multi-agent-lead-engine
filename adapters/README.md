@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 python -m unittest discover -s tests/runtime -v
 ```
 
-The builder regenerates the Codex and Claude Code skill directories, creates `dist/acquisition-engine-native-skills.zip` for native import, `dist/acquisition-engine.skill` for Manus, and `dist/acquisition-engine-universal.zip` for other documented agent import mechanisms. Do not hand-edit generated copies. The CI workflow checks that native copies match their canonical source and uploads the native, Manus, and universal packages as workflow artifacts.
+The builder regenerates the Codex and Claude Code skill directories and creates three CI artifacts: `acquisition-engine-native-skills`, `acquisition-engine-manus-skill`, and `acquisition-engine-universal`. Download them from a successful workflow run; do not install stale checked-in copies. The generated artifacts are built from the canonical sources and validated in CI. The CI workflow does not yet publish a release or update generated directories in the repository.
 
 ## Capability boundary
 

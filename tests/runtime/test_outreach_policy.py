@@ -165,7 +165,9 @@ class OutreachPolicyTests(unittest.TestCase):
     def test_suppression_blocks_even_when_owner_and_campaign_are_enabled(self):
         self.configure()
         from runtime.acquisition_controls import add_suppression
-        add_suppression(self.db, self.record, "unsubscribe")
+        suppressed = dict(self.record, business_email="person@example.test")
+        add_suppression(self.db, suppressed, "unsubscribe")
+        self.record["business_email"] = "person+campaign@example.test"
         with self.assertRaisesRegex(PermissionError, "suppressed"):
             self.reserve("suppressed")
 

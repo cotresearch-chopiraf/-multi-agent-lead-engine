@@ -390,7 +390,7 @@ def fail_send(db_path: str | Path, account_id: str, message_key: str,
 
 def record_external_sent(
     db_path: str | Path, account_id: str, provider_message_id: str,
-    occurred_at: datetime, evidence_ref: str,
+    occurred_at: datetime, evidence_ref: str, recipient_email: str | None = None,
     *, provider_verifier: Callable[..., bool] | None = None,
 ) -> None:
     """Import a sent message made outside this runtime into the shared account counter."""

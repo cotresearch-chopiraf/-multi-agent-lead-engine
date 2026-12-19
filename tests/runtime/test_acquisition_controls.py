@@ -86,6 +86,29 @@ class AcquisitionControlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must start as discovered"):
             save_record(self.db, item)
 
+    def test_new_terminal_customer_and_workforce_states_are_rejected(self):
+        customer = self.stored_record()
+        customer["status"] = "won"
+        customer["lifecycle_approval"] = {
+            "approved_by": "reviewer", "approved_at": "2026-12-18T10:00:00Z",
+            "decision": "won", "evidence_ref": "contract-1"
+        }
+        with self.assertRaisesRegex(ValueError, "must start as discovered"):
+            save_record(self.db, customer)
+
+        candidate = self.stored_record()
+        candidate.update({
+            "id": "candidate-1", "target_type": "workforce", "entity_kind": "person",
+            "customer_fit": None, "workforce_fit": {"skills": ["Python"]},
+            "status": "offered",
+            "lifecycle_approval": {
+                "approved_by": "reviewer", "approved_at": "2026-12-18T10:00:00Z",
+                "decision": "offered", "evidence_ref": "offer-1"
+            }
+        })
+        with self.assertRaisesRegex(ValueError, "must start as discovered"):
+            save_record(self.db, candidate)
+
     def test_persistent_store_rejects_direct_status_edits(self):
         item = self.stored_record()
         save_record(self.db, item)
@@ -104,6 +127,9 @@ class AcquisitionControlTests(unittest.TestCase):
                 connection.execute("UPDATE lifecycle_events SET reason='forged' WHERE record_id='customer-1'")
             with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
                 connection.execute("DELETE FROM lifecycle_events WHERE record_id='customer-1'")
+            add_suppression(self.db, self.record, "test opt-out")
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "suppression entries are immutable"):
+                connection.execute("DELETE FROM suppression")
             with self.assertRaisesRegex(sqlite3.IntegrityError, "new records must start"):
                 connection.execute(
                     "INSERT INTO prospects VALUES ('ws-a','forged','camp-a','customer','won','{}','now')"

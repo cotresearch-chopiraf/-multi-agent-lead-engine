@@ -45,3 +45,13 @@ Draft message, target type, channel, evidence used, review flags, and approval s
 - [ ] Material claims are supported.
 - [ ] Suppression and prior response state are checked.
 - [ ] No message is sent without explicit campaign-specific approval.
+
+
+## Mandatory enforcement gate
+
+Do not hand a recipient to a contact-ready queue unless the shared
+`acquisition_controls.py` gate returns no block reason for that exact channel.
+The gate requires explicit human approval tied to the current campaign and
+channel, checks durable global suppression, and fails closed when the shared
+store is unavailable. A record marked opted_out/suppressed is never eligible.
+This is separate from the user's approval to send a specific campaign.

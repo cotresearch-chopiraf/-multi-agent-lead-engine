@@ -224,6 +224,40 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
 
 
 
+def record_contact_event(db_path: str | Path, record: dict, new_status: str,
+                         channel: str, actor: str, reason: str,
+                         evidence_ref: str) -> dict:
+    """Record an already-approved external contact; this function never sends."""
+    if new_status not in {"contacted", "sent", "replied"}:
+        raise ValueError("Contact event must be contacted, sent, or replied")
+    if not all(isinstance(x, str) and x.strip()
+               for x in (actor, reason, evidence_ref)):
+        raise ValueError("actor, reason, and evidence_ref are required")
+    old = record.get("status")
+    allowed = {"approved": {"contacted", "sent"},
+               "contacted": {"sent", "replied"},
+               "sent": {"replied"}}
+    if new_status not in allowed.get(old, set()):
+        raise ValueError(f"Illegal contact event: {old} -> {new_status}")
+    if new_status in {"contacted", "sent"}:
+        block = contact_block_reason(record, channel, db_path)
+        if block:
+            raise ValueError(f"Contact blocked: {block}")
+    if not Path(db_path).is_file():
+        raise ValueError("Shared controls database is unavailable; contact event blocked")
+    with _connect(db_path) as db:
+        db.execute("INSERT INTO lifecycle_events "
+                   "(record_id,target_type,from_status,to_status,actor,reason,occurred_at) "
+                   "VALUES (?,?,?,?,?,?,?)",
+                   (str(record.get("id", "")), record["target_type"], old, new_status,
+                    actor.strip(), f"{reason.strip()} | evidence={evidence_ref.strip()}", _now()))
+    updated = dict(record)
+    updated["status"] = new_status
+    updated["contact_status"] = "replied" if new_status == "replied" else "contacted"
+    updated["updated_at"] = _now()
+    return updated
+
+
 def suppress_record(db_path: str | Path, record: dict, reason: str,
                     opted_out: bool = False, actor: str = "system") -> dict:
     """Persist a global suppression and append a terminal lifecycle event."""

@@ -50,7 +50,7 @@ Draft message, target type, channel, evidence used, review flags, and approval s
 ## Mandatory enforcement gate
 
 Do not hand a recipient to a contact-ready queue unless the shared
-`acquisition_controls.py` gate returns no block reason for that exact channel.
+the shared controls module gate returns no block reason for that exact channel.
 The gate requires explicit human approval tied to the current campaign and
 channel, checks durable global suppression, and fails closed when the shared
 store is unavailable. A record marked opted_out/suppressed is never eligible.

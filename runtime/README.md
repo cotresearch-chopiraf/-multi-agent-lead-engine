@@ -13,6 +13,7 @@ Run from the repository root:
 
 ```bash
 python runtime/acquisition_runtime.py validate path/to/records.json
+python runtime/acquisition_runtime.py export-csv path/to/records.json exports/prospects.csv --purpose prospect
 python runtime/acquisition_runtime.py export-csv path/to/records.json exports/contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3
 python runtime/acquisition_runtime.py export-csv path/to/records.json exports/audit.csv --purpose audit
 python runtime/acquisition_runtime.py dedupe path/to/records.json exports/unique.json --duplicates exports/duplicates-review.json
@@ -21,7 +22,8 @@ python -m unittest discover -s tests/runtime -v
 ```
 
 - `validate` exits 0 on success and 2 when records fail validation.
-- `export-csv` writes spreadsheet-friendly UTF-8-with-BOM CSV; nested evidence is retained as JSON text in the `sources` column.
+- `export-csv --purpose prospect` exports an internal prospect list and never triggers sending. `--purpose contact` is fail-closed and requires a trusted host-side owner verifier as well as suppression checks. `--purpose audit` explicitly exports all validated records for internal review.
+- CSV output is UTF-8-with-BOM; nested evidence is retained as JSON text in the `sources` column.
 - `dedupe` uses strong identifiers only: organization website domain, a person's public professional URL, or business email. Name-only person matches are never merged. Duplicate candidates are emitted for review.
 - `analytics` reports separate customer and workforce counts. It does not calculate conversion rates from missing event history or claim ROI.
 
@@ -96,8 +98,9 @@ store blocks contact eligibility.
 - Record opt-outs with `suppress_record(db, record, reason, opted_out=True)`.
   Suppression is durable and global across campaigns/channels. It cannot be
   cleared by editing a prospect row.
-- Check every recipient/channel with `contact_block_reason(record, channel, db)`.
-  A result other than `None` is a hard block.
+- Check every recipient/channel with `contact_block_reason(record, channel, db, owner_verifier=trusted_host_callback)`.
+  A result other than `None` is a hard block. Agent-authored approval fields
+  are not trusted.
 - Apply status changes with `transition_status(db, record, new_status, actor, reason)`.
   It rejects illegal cross-pipeline transitions and appends an audit event.
 - `save_record(db, record)`, `get_record(db, workspace_id, record_id)`, and
@@ -105,8 +108,11 @@ store blocks contact eligibility.
   persistent prospect storage. Direct lifecycle/contact status edits are rejected.
 - `lifecycle_history(db, record_id)` reads the event history.
 - `record_contact_event(...)` records evidence of a user-approved external contact; it never sends anything.
-- Contact CSV export is fail-closed by default:
-  `python runtime/acquisition_runtime.py export-csv records.json contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3`
+- Internal prospect-list export is separate from sending:
+  `python runtime/acquisition_runtime.py export-csv records.json prospects.csv --purpose prospect`.
+  This does not authorize or trigger any message.
+- Contact-purpose export requires a trusted host verifier and remains blocked
+  from the plain CLI when that verifier is unavailable.
 - Audit export must be explicitly requested:
   `python runtime/acquisition_runtime.py export-csv records.json audit.csv --purpose audit`
 

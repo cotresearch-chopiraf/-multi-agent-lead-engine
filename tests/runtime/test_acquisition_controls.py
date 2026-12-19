@@ -54,6 +54,9 @@ class AcquisitionControlTests(unittest.TestCase):
                                        "operator", "approved message sent manually", "mail-123")
         self.assertEqual(updated["status"], "contacted")
         self.assertEqual(lifecycle_history(self.db, "customer-1")[-1]["to_status"], "contacted")
+        sent = record_contact_event(self.db, updated, "sent", "email",
+                                    "operator", "follow-up approved", "mail-124")
+        self.assertEqual(sent["status"], "sent")
 
     def test_suppressed_contact_event_is_rejected(self):
         add_suppression(self.db, self.record, "unsubscribe")

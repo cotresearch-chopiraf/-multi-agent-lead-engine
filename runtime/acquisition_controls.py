@@ -79,6 +79,21 @@ def initialize_controls_store(db_path: str | Path) -> None:
         pass
 
 
+def normalize_email(value: str) -> str:
+    """Canonical duplicate/suppression key; callers retain the raw address for delivery."""
+    if not isinstance(value, str) or not value.strip() or value.count("@") != 1:
+        raise ValueError("A valid email address is required")
+    local, domain = value.strip().lower().rsplit("@", 1)
+    if not local or not domain:
+        raise ValueError("A valid email address is required")
+    if domain in {"gmail.com", "googlemail.com"}:
+        domain = "gmail.com"
+        local = local.split("+", 1)[0].replace(".", "")
+    else:
+        local = local.split("+", 1)[0]
+    return local + "@" + domain
+
+
 def _identity_values(record: dict) -> set[str]:
     values = set()
     rid = record.get("id")
@@ -86,6 +101,8 @@ def _identity_values(record: dict) -> set[str]:
         values.add("id:" + rid.strip().lower())
     email = record.get("business_email")
     if isinstance(email, str) and email.strip():
+        values.add("email:" + normalize_email(email))
+        # Preserve lookup compatibility with suppression hashes written before normalization.
         values.add("email:" + email.strip().lower())
     phone = record.get("public_business_phone")
     if isinstance(phone, str) and phone.strip():

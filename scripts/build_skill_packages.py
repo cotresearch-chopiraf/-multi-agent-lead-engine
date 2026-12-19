@@ -9,10 +9,10 @@ PACK=ROOT/"skills"/"packs"/"acquisition-engine"
 NATIVE_ROOTS=(ROOT/".agents"/"skills",ROOT/".claude"/"skills")
 SKILLS={
  "acquisition-engine":"acquisition-orchestrator",
- "acquisition-customer-research":"acquisition-customer-research",
- "acquisition-workforce-sourcing":"acquisition-workforce-sourcing",
- "acquisition-professional-research":"acquisition-professional-research",
- "acquisition-target-qualification":"acquisition-target-qualification",
+ "acquisition-customer-research":"customer-research",
+ "acquisition-workforce-sourcing":"workforce-sourcing",
+ "acquisition-professional-research":"professional-research",
+ "acquisition-target-qualification":"target-qualification",
  "acquisition-outreach":"acquisition-outreach",
  "acquisition-records":"acquisition-records",
  "acquisition-analytics":"acquisition-analytics",

@@ -136,3 +136,15 @@ provider verification and an account-wide Sent-folder reconciliation before
 each first-touch reservation. A host that cannot provide these trusted
 interfaces must keep sending disabled. The host agent must persist the record
 returned by a lifecycle operation. Direct status edits are prohibited.
+
+
+## Append-only outreach audit limitations
+
+The outreach policy database installs SQLite triggers that reject deletion of
+outreach events, outbound attempts, and recipient rows, reject edits to outreach
+events, constrain outbound-attempt status transitions, and append setting
+changes to `outreach_settings_history`. These controls protect against
+accidental or casual SQL edits through the application connection. They are
+not a security boundary against a hostile actor who can replace the database
+file, drop triggers, or otherwise has unrestricted write access to the SQLite
+database.

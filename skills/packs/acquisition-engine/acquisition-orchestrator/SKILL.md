@@ -36,7 +36,7 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 7. **Normalize:** create one record per distinct organization/person; deduplicate conservatively and retain provenance.
 8. **Qualify:** load only the target-specific rubric. Assess each explicit criterion; unsupported values remain unknown. No numeric score without approved weights/thresholds.
 9. **Review:** flag identity ambiguity, conflicting evidence, sensitive-data risk, weak source coverage, and borderline fit.
-10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled by default and requires separate explicit campaign-specific approval.
+10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled. This runtime currently has no trusted host-side approval verifier, so contact eligibility and contact-event recording remain hard-blocked even if agent-controlled record fields claim approval. Keep work to research and drafts; do not prepare contact-ready exports or attempt sending.
 11. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
 12. **Report:** provide counts by lifecycle stage, source manifest, records, evidence gaps, actions completed, actions not taken, and next useful step.
 
@@ -95,12 +95,13 @@ State separately:
 
 ## Mandatory runtime controls
 
-Before contact-ready preparation or lifecycle updates, require the shared
-controls module and the same durable SQLite store used by all agents. Delegate
-lifecycle changes to the records specialist using the transition API; delegate
-recipient eligibility to Outreach using the fail-closed suppression and
-campaign/channel approval gate. If either capability is unavailable, restrict
-the run to research and drafts and disclose the blocker.
+Before lifecycle updates, require the shared controls module and the same
+durable SQLite store used by all agents. Delegate lifecycle changes to the
+records specialist using the transition API. The current runtime has no trusted
+host-side human-approval verifier and therefore blocks every contact attempt
+and contact-ready export, even if agent-controlled fields claim approval. Do
+not work around this gate. Restrict the run to research and drafts and disclose
+the blocker.
 
 
 ## Persistence requirement

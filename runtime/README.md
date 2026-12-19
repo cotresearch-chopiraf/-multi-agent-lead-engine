@@ -48,11 +48,18 @@ store blocks contact eligibility.
   A result other than `None` is a hard block.
 - Apply status changes with `transition_status(db, record, new_status, actor, reason)`.
   It rejects illegal cross-pipeline transitions and appends an audit event.
+- New records must start at `discovered`. Imported `suppressed`/`opted_out`
+  records are accepted only with a non-empty `suppression_reason`, and their
+  identifiers are added to global suppression.
 - `save_record(db, record)`, `get_record(db, workspace_id, record_id)`, and
   `list_records(db, workspace_id, target_type, campaign_id)` provide local,
-  persistent prospect storage. Direct lifecycle/contact status edits are rejected.
-- `lifecycle_history(db, record_id)` reads the event history.
-- `record_contact_event(...)` records evidence of a user-approved external contact; it never sends anything.
+  persistent prospect storage. The SQLite schema adds guard triggers against
+  direct status changes, terminal-state inserts, and edits/deletes of lifecycle
+  or suppression history.
+- `lifecycle_history(db, record_id)` reads append-only event history.
+- `record_contact_event(...)` is currently blocked: the runtime has no trusted
+  host-side human-approval verifier. Agent-supplied approval fields or evidence
+  strings cannot unlock contact. The function never sends anything.
 - Contact CSV export is fail-closed by default:
   `python runtime/acquisition_runtime.py export-csv records.json contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3`
 - Audit export must be explicitly requested:
@@ -65,12 +72,24 @@ use this exact same path):
 python -c "from runtime.acquisition_controls import initialize_controls_store; initialize_controls_store('data/acquisition-controls.sqlite3')"
 ```
 
-The contact approval object must identify the human approver, timestamp,
-campaign, and approved channels. The runtime validates the evidence structure
-but cannot authenticate the human identity; the host must obtain approvals
-through a trusted human-controlled mechanism. The same store path must be
-configured across every agent. Re-check suppression immediately before every
-external action to reduce time-of-check/time-of-use risk. Approval does not override suppression and
-does not authorize the agent to send; the user must separately approve any
-actual external action. The host agent must persist the record returned by a
-lifecycle operation. Direct status edits are prohibited.
+**Contact is disabled by default in this release.** The runtime does not yet
+contain a trusted host-side approval verifier, so `contact_block_reason`
+returns a hard block even when record fields claim approval. Contact CSV
+exports and contact-event recording therefore remain unavailable until a
+verifier is implemented and independently tested. This is intentional
+fail-closed behavior, not an invitation to bypass the gate.
+
+Configure exactly the same database path for all agents in a workspace. If
+the host cannot share durable storage, it is research/drafting-only and must
+not generate contact-ready lists. Re-check suppression immediately before any
+future external action. Approval never overrides suppression and never
+authorizes sending; each external action still requires separate user approval.
+
+SQLite triggers prevent common accidental direct SQL edits, but they are not
+tamper-proof against someone with write access to the database file who can
+change its schema or replace the file. Lifecycle/suppression identity keys
+currently use unsalted SHA-256, not HMAC; phone normalization strips
+punctuation but does not perform country-aware E.164 normalization. These are
+known limitations, not guarantees of cryptographic privacy or complete
+identity matching. Do not rely on this local database as a security boundary
+against a hostile machine owner.

@@ -4,8 +4,8 @@ The canonical acquisition workflow is platform-neutral. Native packaging is gene
 
 | Host | Native discovery / import | Instructions compatible | Tool execution | Verification status |
 |---|---|---|---|---|
-| OpenAI Codex | Project skills in `.agents/skills/` | Agent Skills format | Depends on configured local tools/MCP | Package structure and source parity are CI-tested; host discovery not yet exercised in a live Codex session |
-| Claude Code | Project skills in `.claude/skills/` | Agent Skills format | Depends on configured local tools/MCP | Package structure and source parity are CI-tested; host discovery not yet exercised in a live Claude Code session |
+| OpenAI Codex | Project skills in `.agents/skills/` | Agent Skills format | Depends on configured local tools/MCP | Generated package structure and runtime tests pass in CI; live host discovery has not yet been exercised in a Codex session |
+| Claude Code | Project skills in `.claude/skills/` | Agent Skills format | Depends on configured local tools/MCP | Generated package structure and runtime tests pass in CI; live host discovery has not yet been exercised in a Claude Code session |
 | Manus | Upload `.skill` / ZIP, import public GitHub skill repo | Agent Skills-style `SKILL.md` with YAML frontmatter | Depends on Manus tools and workspace permissions | Archive build is CI-tested; import and execution require a live Manus session |
 | Meta Muse consumer app | Upload `MUSE-ACQUISITION-PLAYBOOK.md` as context | Can follow Markdown operating reference | Depends on available app tools/connectors | Handoff documented; permanent arbitrary SKILL.md installation is not documented |
 | Muse Code | Native `.agents/skills/<skill-id>/SKILL.md` project skill root | Agent Skills-style skills | Depends on CLI and configured tools | Adapter guidance only; no live host test |

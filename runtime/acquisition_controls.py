@@ -41,7 +41,8 @@ WORKFORCE_TRANSITIONS = {
     "approved": {"contacted", "sent"},
     "contacted": {"replied", "offered", "withdrawn"},
     "sent": {"replied", "offered", "withdrawn"},
-    "replied": {"offered", "withdrawn"},
+    "replied": {"interviewing", "offered", "withdrawn"},
+    "interviewing": {"offered", "declined", "withdrawn"},
     "offered": {"hired", "declined", "withdrawn"},
     "rejected": set(), "hired": set(), "declined": set(), "withdrawn": set(),
 }
@@ -70,6 +71,51 @@ def _connect(db_path: str | Path) -> sqlite3.Connection:
         workspace_id TEXT NOT NULL, id TEXT NOT NULL, campaign_id TEXT NOT NULL,
         target_type TEXT NOT NULL, status TEXT NOT NULL, record_json TEXT NOT NULL,
         updated_at TEXT NOT NULL, PRIMARY KEY(workspace_id,id))""")
+    # Database-level guardrails protect against accidental direct SQL edits.
+    # They are not a security boundary against an owner who can alter the DB schema.
+    db.executescript("""
+        CREATE TRIGGER IF NOT EXISTS prospects_initial_state_only
+        BEFORE INSERT ON prospects
+        WHEN NEW.status NOT IN ('discovered', 'suppressed', 'opted_out')
+        BEGIN
+            SELECT RAISE(ABORT, 'new records must start in discovered state');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS prospects_status_requires_lifecycle_event
+        BEFORE UPDATE OF status ON prospects
+        WHEN NEW.status <> OLD.status AND NOT EXISTS (
+            SELECT 1 FROM lifecycle_events
+            WHERE record_id = NEW.id AND target_type = NEW.target_type
+              AND from_status = OLD.status AND to_status = NEW.status
+        )
+        BEGIN
+            SELECT RAISE(ABORT, 'status changes require a lifecycle event');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS lifecycle_events_no_update
+        BEFORE UPDATE ON lifecycle_events
+        BEGIN
+            SELECT RAISE(ABORT, 'lifecycle history is append-only');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS lifecycle_events_no_delete
+        BEFORE DELETE ON lifecycle_events
+        BEGIN
+            SELECT RAISE(ABORT, 'lifecycle history is append-only');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS suppression_no_update
+        BEFORE UPDATE ON suppression
+        BEGIN
+            SELECT RAISE(ABORT, 'suppression entries are immutable');
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS suppression_no_delete
+        BEFORE DELETE ON suppression
+        BEGIN
+            SELECT RAISE(ABORT, 'suppression entries are immutable');
+        END;
+    """)
     return db
 
 
@@ -86,7 +132,7 @@ def _identity_values(record: dict) -> set[str]:
         values.add("id:" + rid.strip().lower())
     email = record.get("business_email")
     if isinstance(email, str) and email.strip():
-        values.add("email:" + email.strip().lower())
+        values.add("email:" + email.strip().casefold())
     phone = record.get("public_business_phone")
     if isinstance(phone, str) and phone.strip():
         digits = re.sub(r"\D", "", phone)
@@ -95,11 +141,6 @@ def _identity_values(record: dict) -> set[str]:
     profile = record.get("public_professional_url")
     if isinstance(profile, str) and profile.strip():
         values.add("profile:" + profile.rstrip("/").lower())
-    website = record.get("website")
-    if isinstance(website, str):
-        host = (urlparse(website).hostname or "").lower().removeprefix("www.")
-        if host:
-            values.add("domain:" + host)
     return values
 
 
@@ -128,6 +169,8 @@ def suppression_matches(db_path: str | Path, record: dict) -> bool:
     keys = _identity_values(record)
     if not keys:
         return True  # no reliable identity: fail closed
+    if not Path(db_path).is_file():
+        return True
     with _connect(db_path) as db:
         for key in keys:
             row = db.execute("SELECT 1 FROM suppression WHERE key_hash=? LIMIT 1",
@@ -143,6 +186,8 @@ def save_record(db_path: str | Path, record: dict) -> None:
         from acquisition_runtime import validate_record
     except ImportError as exc:
         raise RuntimeError("Runtime validator is unavailable; record persistence blocked") from exc
+    if not isinstance(record, dict):
+        raise ValueError("Record must be an object")
     errors = validate_record(record)
     if errors:
         raise ValueError("Record validation failed: " + "; ".join(errors))
@@ -159,7 +204,16 @@ def save_record(db_path: str | Path, record: dict) -> None:
             prior = json.loads(existing[3])
             if prior.get("contact_status") != record.get("contact_status"):
                 raise ValueError("Direct contact_status edits are blocked; use control APIs")
-        elif record["status"] in BLOCKING_STATES:
+        else:
+            allowed_initial = {"discovered"}
+            imported_opt_out = (
+                record["status"] in BLOCKING_STATES
+                and isinstance(record.get("suppression_reason"), str)
+                and bool(record["suppression_reason"].strip())
+            )
+            if record["status"] not in allowed_initial and not imported_opt_out:
+                raise ValueError("New records must start as discovered; imported opt-outs require suppression_reason")
+        if existing is None and record["status"] in BLOCKING_STATES:
             reason = record.get("suppression_reason") or "imported blocking status"
             for key in _identity_values(record):
                 db.execute("INSERT OR IGNORE INTO suppression VALUES (?, ?, ?, ?, ?)",
@@ -230,41 +284,12 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "record_is_suppressed_or_opted_out"
     if not channel or not isinstance(channel, str):
         return "channel_not_specified"
-    approval = record.get("contact_approval")
-    if not isinstance(approval, dict):
-        return "explicit_contact_approval_missing"
     try:
         from acquisition_runtime import validate_record
-        validation_errors = validate_record(record)
+        if validate_record(record):
+            return "record_validation_failed"
     except (ImportError, OSError):
         return "record_validator_unavailable"
-    if validation_errors:
-        return "record_validation_failed"
-    if not all(isinstance(approval.get(k), str) and approval[k].strip()
-               for k in ("approved_by", "approved_at", "campaign_id")):
-        return "contact_approval_incomplete"
-    try:
-        dt = datetime.fromisoformat(approval["approved_at"].replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            return "contact_approval_timestamp_invalid"
-    except ValueError:
-        return "contact_approval_timestamp_invalid"
-    if approval["campaign_id"] != record.get("campaign_id"):
-        return "approval_campaign_mismatch"
-    channels = approval.get("channels")
-    if not isinstance(channels, list) or any(not isinstance(x, str) for x in channels):
-        return "contact_approval_channels_invalid"
-    if channel not in channels:
-        return "channel_not_approved"
-    endpoint_fields = {"email": "business_email", "phone": "public_business_phone",
-                       "linkedin": "public_professional_url", "website": "website"}
-    endpoint = endpoint_fields.get(channel)
-    if endpoint is None or not isinstance(record.get(endpoint), str) or not record[endpoint].strip():
-        return "approved_channel_endpoint_missing_or_unsupported"
-    if record.get("status") not in {"approved", "contacted"}:
-        return "record_not_in_contact_eligible_stage"
-    if record.get("contact_status") not in {"approved", "contacted"}:
-        return "contact_status_not_approved"
     if not Path(db_path).is_file():
         return "suppression_store_unavailable"
     try:
@@ -272,7 +297,9 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
             return "suppression_match_or_identity_unverifiable"
     except (OSError, sqlite3.Error):
         return "suppression_store_unavailable"
-    return None
+    # Agent-supplied text cannot establish human consent. A trusted host-side
+    # verifier is deliberately required before any contact can be recorded.
+    return "trusted_human_approval_verifier_unavailable"
 
 
 def transition_status(db_path: str | Path, record: dict, new_status: str,
@@ -301,18 +328,8 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
     decision_states = {"approved", "rejected", "opportunity", "won", "lost",
                        "offered", "hired", "declined", "withdrawn"}
     if new_status in decision_states:
-        decision = record.get("lifecycle_approval")
-        if not isinstance(decision, dict) or decision.get("decision") != new_status:
-            raise ValueError(f"Human lifecycle approval for '{new_status}' is required")
-        if not all(isinstance(decision.get(k), str) and decision[k].strip()
-                   for k in ("approved_by", "approved_at", "evidence_ref")):
-            raise ValueError("Lifecycle approval requires approver, timestamp, and evidence_ref")
-        try:
-            approved_at = datetime.fromisoformat(decision["approved_at"].replace("Z", "+00:00"))
-            if approved_at.tzinfo is None:
-                raise ValueError
-        except ValueError:
-            raise ValueError("Lifecycle approval timestamp must be ISO-8601 with timezone")
+        raise ValueError("Trusted human lifecycle approval verifier is unavailable; decision transition blocked")
+
     with _connect(db_path) as db:
         _require_stored_record(db, record)
         db.execute("INSERT INTO lifecycle_events "
@@ -343,12 +360,12 @@ def record_contact_event(db_path: str | Path, record: dict, new_status: str,
     allowed = {"approved": {"contacted", "sent"},
                "contacted": {"sent", "replied"},
                "sent": {"replied"}}
-    if new_status not in allowed.get(old, set()):
-        raise ValueError(f"Illegal contact event: {old} -> {new_status}")
     if new_status in {"contacted", "sent"}:
         block = contact_block_reason(record, channel, db_path)
         if block:
             raise ValueError(f"Contact blocked: {block}")
+    if new_status not in allowed.get(old, set()):
+        raise ValueError(f"Illegal contact event: {old} -> {new_status}")
     if not Path(db_path).is_file():
         raise ValueError("Shared controls database is unavailable; contact event blocked")
     with _connect(db_path) as db:

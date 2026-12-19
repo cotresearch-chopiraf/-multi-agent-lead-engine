@@ -5,6 +5,7 @@ on:
     branches:
       - feat/unified-customer-workforce-acquisition
       - fix/p0p1-suppression-lifecycle-portability
+      - fix/post-merge-audit-hardening
   pull_request:
     branches:
       - main
@@ -20,9 +21,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Regenerate native packages
+      - name: Generate installable packages from canonical sources
         run: python scripts/build_skill_packages.py
-      - name: Validate skill packages
+      - name: Validate generated skill packages and runtime
         run: python -m unittest discover -s tests -v
       - name: Upload native Codex and Claude skill packages
         uses: actions/upload-artifact@v4

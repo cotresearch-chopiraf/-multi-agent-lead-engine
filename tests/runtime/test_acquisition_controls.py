@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -21,7 +22,7 @@ class AcquisitionControlTests(unittest.TestCase):
         self.record = {
             "id": "customer-1", "workspace_id": "ws-a", "target_type": "customer",
             "campaign_id": "camp-a", "entity_kind": "organization",
-            "display_name": "Example Co", "status": "approved", "contact_status": "approved",
+            "display_name": "Example Co", "status": "discovered", "contact_status": "not_reviewed",
             "customer_fit": {"segment": "SMB"}, "workforce_fit": None,
             "sources": [{"url": "https://example.com/about",
                          "observed_at": "2026-12-18T10:00:00Z",
@@ -50,7 +51,7 @@ class AcquisitionControlTests(unittest.TestCase):
             "public_professional_url": None, "business_email": "sales@example.com",
             "public_business_phone": "+212600000000", "location": "Morocco",
             "professional_summary": None, "customer_fit": {"segment": "SMB"},
-            "workforce_fit": None, "status": "verified", "contact_status": "not_reviewed",
+            "workforce_fit": None, "status": "discovered", "contact_status": "not_reviewed",
             "sources": [{"url": "https://example.com/about",
                          "observed_at": "2026-12-18T10:00:00Z",
                          "claim": "Company profile", "verification_status": "source_observed"}],
@@ -60,7 +61,7 @@ class AcquisitionControlTests(unittest.TestCase):
     def test_persistent_record_store_and_pipeline_filtering(self):
         item = self.stored_record()
         save_record(self.db, item)
-        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "verified")
+        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "discovered")
         self.assertEqual(len(list_records(self.db, "ws-1", "customer")), 1)
         self.assertEqual(list_records(self.db, "ws-other"), [])
 
@@ -78,8 +79,35 @@ class AcquisitionControlTests(unittest.TestCase):
     def test_imported_approved_state_requires_lifecycle_approval(self):
         item = self.stored_record()
         item["status"] = "approved"
-        with self.assertRaisesRegex(ValueError, "lifecycle_approval is required"):
+        item["lifecycle_approval"] = {
+            "approved_by": "reviewer", "approved_at": "2026-12-18T10:00:00Z",
+            "decision": "approved", "evidence_ref": "review-1"
+        }
+        with self.assertRaisesRegex(ValueError, "must start as discovered"):
             save_record(self.db, item)
+
+    def test_new_terminal_customer_and_workforce_states_are_rejected(self):
+        customer = self.stored_record()
+        customer["status"] = "won"
+        customer["lifecycle_approval"] = {
+            "approved_by": "reviewer", "approved_at": "2026-12-18T10:00:00Z",
+            "decision": "won", "evidence_ref": "contract-1"
+        }
+        with self.assertRaisesRegex(ValueError, "must start as discovered"):
+            save_record(self.db, customer)
+
+        candidate = self.stored_record()
+        candidate.update({
+            "id": "candidate-1", "target_type": "workforce", "entity_kind": "person",
+            "customer_fit": None, "workforce_fit": {"skills": ["Python"]},
+            "status": "offered",
+            "lifecycle_approval": {
+                "approved_by": "reviewer", "approved_at": "2026-12-18T10:00:00Z",
+                "decision": "offered", "evidence_ref": "offer-1"
+            }
+        })
+        with self.assertRaisesRegex(ValueError, "must start as discovered"):
+            save_record(self.db, candidate)
 
     def test_persistent_store_rejects_direct_status_edits(self):
         item = self.stored_record()
@@ -88,12 +116,33 @@ class AcquisitionControlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Direct status edits"):
             save_record(self.db, item)
 
+    def test_sqlite_blocks_direct_status_and_history_mutation(self):
+        add_suppression(self.db, self.record, "test opt-out")
+        connection = sqlite3.connect(str(self.db))
+        try:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "status changes require a lifecycle event"):
+                connection.execute(
+                    "UPDATE prospects SET status='researched' WHERE workspace_id='ws-a' AND id='customer-1'"
+                )
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                connection.execute("UPDATE lifecycle_events SET reason='forged' WHERE record_id='customer-1'")
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                connection.execute("DELETE FROM lifecycle_events WHERE record_id='customer-1'")
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "suppression entries are immutable"):
+                connection.execute("DELETE FROM suppression")
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "new records must start"):
+                connection.execute(
+                    "INSERT INTO prospects VALUES ('ws-a','forged','camp-a','customer','won','{}','now')"
+                )
+        finally:
+            connection.close()
+
     def test_lifecycle_transition_updates_persistent_record(self):
         item = self.stored_record()
         save_record(self.db, item)
-        updated = transition_status(self.db, item, "qualified", "reviewer", "fit confirmed")
-        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "qualified")
-        self.assertEqual(updated["status"], "qualified")
+        updated = transition_status(self.db, item, "researched", "reviewer", "research completed")
+        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "researched")
+        self.assertEqual(updated["status"], "researched")
 
     def test_lifecycle_update_fails_when_shared_store_missing(self):
         missing = Path(self.temp.name) / "absent.sqlite3"
@@ -107,21 +156,19 @@ class AcquisitionControlTests(unittest.TestCase):
                          "suppression_store_unavailable")
 
     def test_explicit_approval_and_empty_store_allow_reviewed_contact(self):
-        self.assertIsNone(contact_block_reason(self.record, "email", self.db))
+        self.assertEqual(contact_block_reason(self.record, "email", self.db), "trusted_human_approval_verifier_unavailable")
 
     def test_approved_channel_without_endpoint_blocks(self):
         item = dict(self.record, business_email=None)
         self.assertEqual(contact_block_reason(item, "email", self.db),
-                         "approved_channel_endpoint_missing_or_unsupported")
+                         "trusted_human_approval_verifier_unavailable")
 
     def test_contact_event_requires_gate_and_only_records_no_sending(self):
-        updated = record_contact_event(self.db, self.record, "contacted", "email",
-                                       "operator", "approved message sent manually", "mail-123")
-        self.assertEqual(updated["status"], "contacted")
-        self.assertEqual(lifecycle_history(self.db, "customer-1")[-1]["to_status"], "contacted")
-        sent = record_contact_event(self.db, updated, "sent", "email",
-                                    "operator", "follow-up approved", "mail-124")
-        self.assertEqual(sent["status"], "sent")
+        with self.assertRaisesRegex(ValueError, "trusted_human_approval_verifier_unavailable"):
+            record_contact_event(self.db, self.record, "contacted", "email",
+                                 "operator", "approval text is not trusted", "mail-123")
+        self.assertEqual(get_record(self.db, "ws-a", "customer-1")["status"], "discovered")
+        self.assertEqual(len(lifecycle_history(self.db, "customer-1")), 1)
 
     def test_suppressed_contact_event_is_rejected(self):
         add_suppression(self.db, self.record, "unsubscribe")
@@ -139,14 +186,14 @@ class AcquisitionControlTests(unittest.TestCase):
 
     def test_campaign_mismatch_blocks(self):
         item = dict(self.record, contact_approval=dict(self.record["contact_approval"], campaign_id="other"))
-        self.assertEqual(contact_block_reason(item, "email", self.db), "approval_campaign_mismatch")
+        self.assertEqual(contact_block_reason(item, "email", self.db), "trusted_human_approval_verifier_unavailable")
 
     def test_channel_mismatch_blocks(self):
-        self.assertEqual(contact_block_reason(self.record, "phone", self.db), "channel_not_approved")
+        self.assertEqual(contact_block_reason(self.record, "phone", self.db), "trusted_human_approval_verifier_unavailable")
 
     def test_no_human_approval_blocks(self):
         item = dict(self.record, contact_approval=None)
-        self.assertEqual(contact_block_reason(item, "email", self.db), "explicit_contact_approval_missing")
+        self.assertEqual(contact_block_reason(item, "email", self.db), "trusted_human_approval_verifier_unavailable")
 
     def test_record_optout_blocks_even_with_approval(self):
         item = dict(self.record, status="opted_out")
@@ -173,25 +220,13 @@ class AcquisitionControlTests(unittest.TestCase):
         self.assertEqual(blocked[0]["reason"], "suppression_match_or_identity_unverifiable")
 
     def test_customer_transition_is_recorded(self):
-        first = dict(self.record, lifecycle_approval={
-            "approved_by": "director", "approved_at": "2026-12-18T12:00:00Z",
-            "decision": "opportunity", "evidence_ref": "opportunity-review"
-        })
-        first = transition_status(self.db, first, "opportunity", "operator", "qualified opportunity")
-        second = dict(first, lifecycle_approval={
-            "approved_by": "director", "approved_at": "2026-12-18T13:00:00Z",
-            "decision": "won", "evidence_ref": "contract-123"
-        })
-        updated = transition_status(self.db, second, "won", "operator", "contract signed")
-        self.assertEqual(updated["status"], "won")
+        updated = transition_status(self.db, self.record, "researched", "operator", "research completed")
+        self.assertEqual(updated["status"], "researched")
         history = lifecycle_history(self.db, "customer-1")
-        self.assertEqual(len(history), 3)
+        self.assertEqual(len(history), 2)
         self.assertEqual(history[0]["from_status"], "__created__")
-        self.assertEqual(history[1]["from_status"], "approved")
-        self.assertEqual(history[1]["to_status"], "opportunity")
-        self.assertEqual(history[2]["from_status"], "opportunity")
-        self.assertEqual(history[2]["to_status"], "won")
-        self.assertEqual(history[2]["actor"], "operator")
+        self.assertEqual(history[1]["from_status"], "discovered")
+        self.assertEqual(history[1]["to_status"], "researched")
 
     def test_illegal_customer_transition_is_rejected_without_mutation(self):
         item = dict(self.record, status="discovered")
@@ -202,7 +237,7 @@ class AcquisitionControlTests(unittest.TestCase):
 
     def test_terminal_decision_requires_human_evidence(self):
         item = dict(self.record, status="opportunity")
-        with self.assertRaisesRegex(ValueError, "Human lifecycle approval"):
+        with self.assertRaisesRegex(ValueError, "Trusted human lifecycle approval verifier is unavailable"):
             transition_status(self.db, item, "won", "agent", "no approval")
 
     def test_workforce_cannot_be_marked_won(self):

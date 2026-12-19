@@ -28,6 +28,10 @@ Customer and workforce workflows share discovery, evidence, verification, qualif
 - `docs/`: architecture, data model, safety, and platform compatibility.
 - `templates/`: blank reusable campaign and workspace templates.
 
+## Quick operating guide
+
+Read the [English quick operating guide](adapters/universal/START-HERE.md) to choose the right package and understand the current operating boundaries.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).
@@ -58,7 +62,7 @@ The optional Python runtime validates evidence-backed JSON records, exports spre
 
 ## Human control
 
-Research, enrichment, scoring, drafts, and recommendations may be prepared within the available permissions. Sending messages, publishing, purchases, paid services, or consequential account actions require explicit approval. Contact status and opt-outs must be respected.
+Research, enrichment, qualification, and drafts may be prepared within the available permissions. No external messages are sent. In the current runtime, contact eligibility and contact-event recording are hard-blocked because a trusted host-side human-approval verifier is not yet implemented; agent-supplied approval fields cannot unlock the gate. Publishing, purchases, paid services, and consequential account actions remain separately approval-gated. Contact status and opt-outs must be respected.
 
 ## Portability
 

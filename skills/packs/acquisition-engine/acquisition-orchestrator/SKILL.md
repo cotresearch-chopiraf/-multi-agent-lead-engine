@@ -91,3 +91,13 @@ State separately:
 - [ ] No paid provider or unavailable tool assumed.
 - [ ] External contact remains behind explicit approval.
 - [ ] Reported counts are traceable to records.
+
+
+## Mandatory runtime controls
+
+Before contact-ready preparation or lifecycle updates, require the shared
+controls module and the same durable SQLite store used by all agents. Delegate
+lifecycle changes to the records specialist using the transition API; delegate
+recipient eligibility to Outreach using the fail-closed suppression and
+campaign/channel approval gate. If either capability is unavailable, restrict
+the run to research and drafts and disclose the blocker.

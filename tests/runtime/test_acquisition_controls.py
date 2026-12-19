@@ -60,7 +60,7 @@ class AcquisitionControlTests(unittest.TestCase):
     def test_persistent_record_store_and_pipeline_filtering(self):
         item = self.stored_record()
         save_record(self.db, item)
-        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "verified")
+        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "discovered")
         self.assertEqual(len(list_records(self.db, "ws-1", "customer")), 1)
         self.assertEqual(list_records(self.db, "ws-other"), [])
 
@@ -78,6 +78,10 @@ class AcquisitionControlTests(unittest.TestCase):
     def test_imported_approved_state_requires_lifecycle_approval(self):
         item = self.stored_record()
         item["status"] = "approved"
+        item["lifecycle_approval"] = {
+            "approved_by": "reviewer", "approved_at": "2026-12-18T10:00:00Z",
+            "decision": "approved", "evidence_ref": "review-1"
+        }
         with self.assertRaisesRegex(ValueError, "must start as discovered"):
             save_record(self.db, item)
 

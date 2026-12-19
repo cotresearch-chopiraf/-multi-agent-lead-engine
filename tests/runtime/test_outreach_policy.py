@@ -54,7 +54,8 @@ class OutreachPolicyTests(unittest.TestCase):
             self.db, account_id=self.account, message_key=message_key,
             campaign_id="campaign-1", prospect_id="prospect-1",
             agent_id=agent, record=self.record, channel="email",
-            owner_verifier=owner_ok, now=self.now,
+            owner_verifier=owner_ok, provider_verifier=provider_ok,
+            sent_sync_evidence_ref="gmail:sent-search/complete", now=self.now,
         )
 
     def test_no_universal_default_and_missing_limit_blocks(self):

@@ -76,8 +76,16 @@ class OutreachPolicyTests(unittest.TestCase):
     def test_limit_is_shared_across_agents_on_same_account(self):
         self.configure(limit=1)
         self.reserve("first", "agent-one")
+        other = dict(self.record, id="prospect-2", business_email="other@example.test")
         with self.assertRaisesRegex(PermissionError, "limit reached"):
-            self.reserve("second", "agent-two")
+            reserve_first_touch(
+                self.db, account_id=self.account, message_key="second",
+                campaign_id="campaign-1", prospect_id="prospect-2",
+                agent_id="agent-two", record=other, channel="email",
+                sent_sync_evidence_ref="gmail:sent-search/complete",
+                owner_verifier=owner_ok, provider_verifier=provider_ok,
+                now=self.now,
+            )
 
     def test_failed_provider_send_releases_reserved_slot(self):
         self.configure(limit=1)

@@ -165,7 +165,9 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
     endpoint = endpoint_fields.get(channel)
     if endpoint is None or not isinstance(record.get(endpoint), str) or not record[endpoint].strip():
         return "approved_channel_endpoint_missing_or_unsupported"
-    if record.get("contact_status") != "approved":
+    if record.get("status") not in {"approved", "contacted"}:
+        return "record_not_in_contact_eligible_stage"
+    if record.get("contact_status") not in {"approved", "contacted"}:
         return "contact_status_not_approved"
     if not Path(db_path).is_file():
         return "suppression_store_unavailable"

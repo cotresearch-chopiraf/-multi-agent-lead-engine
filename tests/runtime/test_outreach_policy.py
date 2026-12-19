@@ -9,7 +9,7 @@ from runtime.outreach_policy import (
     register_inbound, record_inbound_draft_candidate, mark_inbound_drafted, inbound_state,
     record_outreach_event, outreach_history,
 )
-from runtime.acquisition_controls import initialize_controls_store
+from runtime.acquisition_controls import initialize_controls_store, normalize_email
 
 
 def owner_ok(**_kwargs):
@@ -246,6 +246,19 @@ class OutreachPolicyTests(unittest.TestCase):
         self.record["contact_status"] = "not_reviewed"
         with self.assertRaisesRegex(PermissionError, "contact status is not approved"):
             self.reserve("unreviewed")
+
+
+class EmailNormalizationRegressionTests(unittest.TestCase):
+    def test_plus_tags_are_removed_for_all_domains(self):
+        self.assertEqual(normalize_email(" Victim+promo@Example.com "), "victim@example.com")
+
+    def test_gmail_dots_and_googlemail_alias_are_canonicalized(self):
+        self.assertEqual(normalize_email("vic.tim+tag@gmail.com"), "victim@gmail.com")
+        self.assertEqual(normalize_email("victim@googlemail.com"), "victim@gmail.com")
+
+    def test_case_variants_share_a_key(self):
+        self.assertEqual(normalize_email("Person@Example.com"),
+                         normalize_email("person+sales@example.com"))
 
 
 if __name__ == "__main__":

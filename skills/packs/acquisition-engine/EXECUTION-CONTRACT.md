@@ -37,18 +37,71 @@ If a page cannot be opened, retain it only as an unverified discovery lead and e
 
 Customer qualification measures fit to the confirmed offer. Workforce qualification uses consistently applied, job-related criteria only. Evaluate criteria individually with evidence and uncertainty. Do not create numeric scores without approved weights and thresholds. Never use protected/sensitive traits or proxies in workforce evaluation. Fit is not proof of purchase intent or future job performance.
 
-## 7. Prepare actions without crossing approval boundaries
+## 7. Prepare and execute contact workflows within the owner's policy
 
-Before preparing a contact-ready list or handing any recipient to Outreach,
-run the shared enforcement gate in the shared runtime controls module. Use the
-same SQLite controls database across all agents and campaigns. If Python,
-the shared store, or the gate is unavailable, remain draft-only and report the
-blocker. A missing store must never be treated as an empty suppression list.
-A contact is eligible only when the record carries explicit human approval
-bound to its campaign and channel, contact_status is approved, and the global
-suppression gate passes. This gate is not permission to send.
+Before preparing contact-ready output or handing any recipient to Outreach, run
+the shared enforcement gate and use the same durable controls store across all
+agents and campaigns. For first-touch automation, use `runtime/outreach_policy.py`
+through the shared runtime controls with trusted host-side owner/provider
+verifiers; never rely on agent-supplied approval fields or a local per-agent
+counter. A missing/unreadable store, unavailable gate, or failed
+suppression check blocks external contact. A verified recipient list may be
+prepared, cleaned, categorized, scored, exported, and updated without sending;
+export is never an implicit send trigger.
 
-Default to research, qualification, and draft preparation. Do not send emails/DMs/applications/follow-ups, publish job ads, export contact lists to third parties, spend money, or make commitments unless the user explicitly approves the exact campaign action, audience, channel, and content. Respect opt-outs, suppression, negative replies, and applicable laws. Public visibility is not consent to contact. Instagram discovery does not authorize following, liking, commenting, or messaging.
+The deployment owner configures the outbound-message limit for each deployment
+and sending account. **Do not hardcode a universal daily limit, default number,
+or example value in a skill, package, or shared runtime.** The configured
+limit and its measurement window are account/deployment settings, not skill
+defaults. All agents and campaigns sharing one sending account must use the
+same authoritative counter and enforcement gate. The agent must read the
+configured limit before sending; if it is missing, unreadable, or cannot be
+enforced across the relevant senders, automatic sending is blocked until the
+owner configures it. Never raise, reset, or bypass the owner's limit. Respect
+provider limits, applicable law, opt-outs, complaints, bounces, and provider
+warnings even when the owner's configured limit is higher.
+
+For a configured and enabled campaign, the first approved outbound message
+may be sent automatically by the host's verified sending integration after
+recipient eligibility, suppression, deduplication, campaign scope, and the
+account-level configured limit are checked immediately before send. Do not
+treat list creation, export, a draft, or a queued item as a sent message.
+Stop sending on provider restrictions, authentication errors, abnormal
+bounces/complaints, or uncertain send outcomes; reconcile before retrying.
+
+Incoming replies are monitored and analyzed, but **never auto-send a reply**.
+Prepare a contextual response as a Gmail draft (or the host's equivalent),
+link it to the correct prospect, campaign, and thread, and notify the user.
+The user sends the reply manually. Follow-up drafting may continue after the
+user sends a reply. Negotiation may be conducted only within commercial
+boundaries explicitly configured by the owner; requests or offers outside
+those boundaries must be escalated without commitment.
+
+The owner must be able to pause/resume sending globally, by project/campaign,
+or by individual prospect through a real host/runtime control. Natural-language
+commands such as "pause all outreach", "pause this project", "stop following
+this prospect", and "resume sending" must map to that control. A skill
+instruction alone is not a kill switch: if the host cannot verify the control
+state and enforce it at the send boundary, sending remains disabled.
+
+Do not send applications, publish job ads, spend money, or make contractual
+commitments unless the relevant owner permission and tool authority exist.
+Respect opt-outs, suppression, negative replies, and applicable laws. Public
+visibility is not consent to contact. Instagram discovery does not authorize
+following, liking, commenting, or messaging.
+
+## 7A. Inbox monitoring and reply preparation
+
+When an authorized Gmail/IMAP connector and a real scheduler are available,
+check new inbound messages at the owner-configured cadence (the current
+requested operating cadence is hourly). Process each provider message/thread
+idempotently: identify the sender, match the prospect and project using
+evidence, read sufficient thread context, classify intent, and prepare at most
+one reply draft for the same inbound message. Record processing state so
+retries do not create duplicate drafts. On connector or scheduler failure,
+retain the unprocessed state, report the failure, and retry safely; never
+pretend monitoring is active unless the schedule is actually installed and
+verified. Inbox analysis and draft creation do not count as outbound sends.
 
 ## 8. Validate, persist, and export
 
@@ -56,7 +109,7 @@ Default to research, qualification, and draft preparation. Do not send emails/DM
 - Record evidence of an already user-approved external contact through `record_contact_event`; it is an audit function only and never sends messages.
 - Record opt-outs and suppression through `suppress_record`; suppression is global, terminal, and cannot be cleared by editing the prospect row.
 - Customer and workforce status vocabularies are separate. Customer-only commercial outcomes must never be assigned to workforce candidates; workforce outcomes such as hired/declined/withdrawn must never be assigned to customers.
-- Contact-purpose exports are fail-closed and require a channel plus the shared controls database. Use audit-purpose exports only for internal review; never repurpose them as contact lists.
+- Internal prospect-list exports may be prepared independently and never trigger sending. Contact-purpose exports require a channel, shared controls database, and trusted owner verifier. Audit-purpose exports are for internal review.
 
 - Produce records conforming to `schemas/prospect.schema.json`, preserving target type and source provenance.
 - If local Python/command execution is available, run `python runtime/acquisition_runtime.py validate <records.json>` before delivery. Validation failure blocks a claim that the dataset is complete.

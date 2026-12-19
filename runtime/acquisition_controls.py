@@ -140,9 +140,12 @@ def suppression_matches(db_path: str | Path, record: dict) -> bool:
 def save_record(db_path: str | Path, record: dict) -> None:
     """Persist a validated record without permitting direct lifecycle/status edits."""
     try:
-        from acquisition_runtime import validate_record
-    except ImportError as exc:
-        raise RuntimeError("Runtime validator is unavailable; record persistence blocked") from exc
+        from .acquisition_runtime import validate_record
+    except ImportError:
+        try:
+            from acquisition_runtime import validate_record
+        except ImportError as exc:
+            raise RuntimeError("Runtime validator is unavailable; record persistence blocked") from exc
     errors = validate_record(record)
     if errors:
         raise ValueError("Record validation failed: " + "; ".join(errors))
@@ -221,8 +224,11 @@ def _require_stored_record(db: sqlite3.Connection, record: dict) -> None:
 
 
 
-def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str | None:
-    """Return a block reason, or None only when every mandatory gate passes."""
+def contact_block_reason(
+    record: dict, channel: str, db_path: str | Path, *,
+    owner_verifier=None,
+) -> str | None:
+    """Return a block reason; agent-authored approval fields are never trusted."""
     if not isinstance(record, dict) or record.get("target_type") not in VALID_TARGETS:
         return "invalid_or_missing_target_type"
     if ((isinstance(record.get("status"), str) and record.get("status") in BLOCKING_STATES) or
@@ -230,13 +236,32 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "record_is_suppressed_or_opted_out"
     if not channel or not isinstance(channel, str):
         return "channel_not_specified"
+    if not callable(owner_verifier):
+        return "trusted_owner_verifier_unavailable"
+    try:
+        verified = owner_verifier(
+            action="authorize_contact",
+            campaign_id=str(record.get("campaign_id", "")),
+            record_id=str(record.get("id", "")),
+            channel=channel,
+        )
+    except Exception:
+        return "trusted_owner_verification_failed"
+    if verified is not True:
+        return "trusted_owner_authorization_missing"
     approval = record.get("contact_approval")
     if not isinstance(approval, dict):
         return "explicit_contact_approval_missing"
     try:
-        from acquisition_runtime import validate_record
+        from .acquisition_runtime import validate_record
+    except ImportError:
+        try:
+            from acquisition_runtime import validate_record
+        except ImportError:
+            return "record_validator_unavailable"
+    try:
         validation_errors = validate_record(record)
-    except (ImportError, OSError):
+    except (OSError, ValueError):
         return "record_validator_unavailable"
     if validation_errors:
         return "record_validation_failed"
@@ -330,7 +355,7 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
 
 def record_contact_event(db_path: str | Path, record: dict, new_status: str,
                          channel: str, actor: str, reason: str,
-                         evidence_ref: str) -> dict:
+                         evidence_ref: str, *, owner_verifier=None) -> dict:
     """Record an already-approved external contact; this function never sends."""
     if not isinstance(new_status, str) or new_status not in {"contacted", "sent", "replied"}:
         raise ValueError("Contact event must be contacted, sent, or replied")
@@ -346,7 +371,8 @@ def record_contact_event(db_path: str | Path, record: dict, new_status: str,
     if new_status not in allowed.get(old, set()):
         raise ValueError(f"Illegal contact event: {old} -> {new_status}")
     if new_status in {"contacted", "sent"}:
-        block = contact_block_reason(record, channel, db_path)
+        block = contact_block_reason(record, channel, db_path,
+                                     owner_verifier=owner_verifier)
         if block:
             raise ValueError(f"Contact blocked: {block}")
     if not Path(db_path).is_file():
@@ -368,21 +394,42 @@ def record_contact_event(db_path: str | Path, record: dict, new_status: str,
 
 def suppress_record(db_path: str | Path, record: dict, reason: str,
                     opted_out: bool = False, actor: str = "system") -> dict:
-    """Persist a global suppression and append a terminal lifecycle event."""
+    """Persist global suppression using the authoritative stored record state."""
     if not isinstance(record, dict) or record.get("target_type") not in VALID_TARGETS:
         raise ValueError("A valid customer/workforce record is required for suppression")
     if not isinstance(record.get("id"), str) or not record["id"].strip():
         raise ValueError("A stable record id is required for suppression")
-    add_suppression(db_path, record, reason, scope="global")
-    old = str(record.get("status", "unknown"))
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("A suppression reason is required")
+    if not isinstance(actor, str) or not actor.strip():
+        raise ValueError("A suppression actor is required")
+    if not Path(db_path).is_file():
+        raise ValueError("Shared controls database is unavailable; suppression blocked")
     new = "opted_out" if opted_out else "suppressed"
     with _connect(db_path) as db:
+        _require_stored_record(db, record)
+        row = db.execute(
+            "SELECT record_json FROM prospects WHERE workspace_id=? AND id=?",
+            (record["workspace_id"], record["id"]),
+        ).fetchone()
+        if row is None:
+            raise ValueError("Record must be saved before suppression")
+        authoritative = json.loads(row[0])
+        if authoritative.get("target_type") != record.get("target_type"):
+            raise ValueError("Stale record identity; reload the latest stored record")
+        keys = _identity_values(authoritative)
+        if not keys:
+            raise ValueError("Cannot persist suppression without a stable identifier")
+        for key in keys:
+            db.execute("INSERT OR IGNORE INTO suppression VALUES (?, ?, ?, ?, ?)",
+                       (_hash(key), reason.strip(), "global", _now(), str(authoritative["id"])))
+        old = str(authoritative.get("status", "unknown"))
         db.execute("INSERT INTO lifecycle_events "
                    "(record_id,target_type,from_status,to_status,actor,reason,occurred_at) "
                    "VALUES (?,?,?,?,?,?,?)",
-                   (str(record.get("id", "")), str(record.get("target_type", "")),
-                    old, new, actor, reason.strip(), _now()))
-        updated = dict(record)
+                   (str(authoritative["id"]), str(authoritative["target_type"]),
+                    old, new, actor.strip(), reason.strip(), _now()))
+        updated = dict(authoritative)
         updated["status"] = new
         updated["contact_status"] = new
         updated["updated_at"] = _now()
@@ -399,10 +446,14 @@ def lifecycle_history(db_path: str | Path, record_id: str) -> list[dict]:
         return [dict(row) for row in rows]
 
 
-def filter_contactable(records: list[dict], channel: str, db_path: str | Path) -> tuple[list[dict], list[dict]]:
+def filter_contactable(
+    records: list[dict], channel: str, db_path: str | Path, *,
+    owner_verifier=None,
+) -> tuple[list[dict], list[dict]]:
     allowed, blocked = [], []
     for record in records:
-        reason = contact_block_reason(record, channel, db_path)
+        reason = contact_block_reason(record, channel, db_path,
+                                      owner_verifier=owner_verifier)
         (allowed if reason is None else blocked).append(
             record if reason is None else {"id": record.get("id"), "reason": reason})
     return allowed, blocked

@@ -209,18 +209,24 @@ def deduplicate(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
 
 
 def export_csv(records: list[dict[str, Any]], path: Path, purpose: str = "contact",
-               channel: str | None = None, controls_db: Path | None = None) -> int:
+               channel: str | None = None, controls_db: Path | None = None,
+               owner_verifier=None) -> int:
     """Export contact-ready rows by default; audit export must be explicitly requested."""
     if purpose == "contact":
         if not channel or controls_db is None:
             raise ValueError("Contact export requires --channel and --controls-db; fail closed")
         try:
-            from acquisition_controls import filter_contactable
-            records, blocked = filter_contactable(records, channel, controls_db)
+            try:
+                from .acquisition_controls import filter_contactable
+            except ImportError:
+                from acquisition_controls import filter_contactable
+            records, blocked = filter_contactable(
+                records, channel, controls_db, owner_verifier=owner_verifier
+            )
         except (OSError, ValueError, RuntimeError) as exc:
             raise ValueError(f"Contact export blocked: suppression controls unavailable: {exc}") from exc
-    elif purpose != "audit":
-        raise ValueError("purpose must be 'contact' or 'audit'")
+    elif purpose not in {"audit", "prospect"}:
+        raise ValueError("purpose must be 'contact', 'prospect', or 'audit'")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
@@ -258,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("input", type=Path, help="JSON file containing records")
         if name == "export-csv":
             p.add_argument("output", type=Path, help="CSV output path")
-            p.add_argument("--purpose", choices=("contact", "audit"), default="contact",
+            p.add_argument("--purpose", choices=("contact", "prospect", "audit"), default="contact",
                            help="contact is fail-closed; audit explicitly retains all validated records")
             p.add_argument("--channel", help="Approved contact channel, e.g. email or phone")
             p.add_argument("--controls-db", type=Path, help="Shared SQLite suppression/lifecycle database")

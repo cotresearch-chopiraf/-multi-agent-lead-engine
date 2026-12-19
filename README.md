@@ -54,7 +54,7 @@ The current MVP does not require Apify or any paid scraping API. [Apify remains 
 
 ## Local runtime
 
-The optional Python runtime validates evidence-backed JSON records, exports spreadsheet-friendly CSV, prepares duplicate-review files, and reports customer/workforce status counts separately. It does not perform web discovery, contact people, or provide persistent CRM. See [runtime instructions](runtime/README.md).
+The Python runtime validates evidence-backed records, stores lifecycle and outreach history in SQLite, supports owner-configured account-wide sending controls, and provides host-neutral Gmail orchestration for first-touch sends and reply drafts. It does not perform web discovery or connect to Gmail without a secure host adapter. See [runtime instructions](runtime/README.md).
 
 ## Human control
 

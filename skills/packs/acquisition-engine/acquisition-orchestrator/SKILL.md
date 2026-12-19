@@ -38,7 +38,7 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 9. **Review:** flag identity ambiguity, conflicting evidence, sensitive-data risk, weak source coverage, and borderline fit.
 10. **Prepare engagement:** prepare and export contact lists independently of sending. For a campaign explicitly enabled by its owner, the host may automatically send first-touch messages only after checking the owner's deployment/account-specific limit and the real runtime pause/suppression gates. Never hardcode a universal cap or assume a default. Incoming replies are analyzed and saved as drafts; never auto-send replies. Continue follow-up drafts after the user sends. Negotiate only within owner-configured commercial boundaries; escalate anything outside them without commitment.
 11. **Monitor inbox:** if Gmail and a verified scheduler are connected, process new inbound messages at the owner-configured cadence (currently requested hourly), deduplicate by provider message/thread identifiers, prepare contextual drafts, log events, and notify the user. Do not claim an hourly job exists until installed and verified.
-11. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
+12. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
 12. **Report:** provide counts by lifecycle stage, source manifest, records, evidence gaps, actions completed, actions not taken, and next useful step.
 
 ## Specialist routing

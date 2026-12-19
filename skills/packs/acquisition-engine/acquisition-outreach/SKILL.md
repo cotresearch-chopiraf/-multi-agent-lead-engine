@@ -9,6 +9,8 @@ mode: portable
 
 ## Required reading
 
+- [Operational readiness requirements](../OPERATIONAL-READINESS.md)
+
 - [Execution Contract](../EXECUTION-CONTRACT.md)
 - [Research and Data Governance](../RESEARCH-AND-DATA-GOVERNANCE.md)
 
@@ -44,7 +46,7 @@ Incoming replies remain draft-only for human review and sending.
 
 ## Runtime enforcement
 
-Use the shared `../../../../runtime/outreach_policy.py` module from the generated package;
+Use the shared runtime modules shipped in `references/runtime/` in generated packages;
 never implement a per-agent counter or a skill-local pause flag.
 
 - Configure the account limit and rolling window only through a trusted owner action. There is no default or universal number.
@@ -53,7 +55,7 @@ never implement a per-agent counter or a skill-local pause flag.
 - Reserve the message through `reserve_first_touch`. It requires trusted owner and provider verifiers, an approved prospect state, a campaign enabled by the owner, suppression clearance, no active pause, deduplication, and remaining account-wide allowance.
 - Use the Gmail orchestration helper to reconcile Sent, reserve, and send the first-touch message. Confirm only after Gmail returns a sent message ID and the host verifies that message. Keep ambiguous attempts reserved until reconciled; release only definitive failures.
 - Route global, project/campaign, and prospect pause/resume commands to `set_pause` through the trusted owner control. The host must enforce the pause at the actual send boundary.
-- Use the Gmail inbox helper to register inbound message IDs, read the thread, create a Gmail draft, and verify/link it. A draft ID is stored before verification so retries reuse it rather than creating another draft. Never send the reply automatically.
+- Use the Gmail inbox helper to register inbound message IDs, read the thread, create a Gmail draft, and verify/link it. Draft creation must use a deterministic idempotency marker and provider-side lookup on retry. If lookup is unavailable, stop and mark the item for human review; do not create a possible duplicate. Never send the reply automatically.
 
 If the host cannot securely provide owner/provider verification, reconcile the full Sent folder, share one database across agents, or enforce pause state at send time, automatic sending remains blocked.
 

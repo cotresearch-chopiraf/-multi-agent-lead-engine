@@ -204,6 +204,48 @@
         }
       },
       "description": "Human approval bound to this campaign and explicit channels. Does not override suppression."
+    },
+    "lifecycle_approval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "approved_by",
+        "approved_at",
+        "decision",
+        "evidence_ref"
+      ],
+      "properties": {
+        "approved_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "rejected",
+            "opportunity",
+            "won",
+            "lost",
+            "offered",
+            "hired",
+            "declined",
+            "withdrawn"
+          ]
+        },
+        "evidence_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "Human decision evidence required for consequential lifecycle transitions."
     }
   },
   "allOf": [

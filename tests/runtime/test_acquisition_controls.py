@@ -12,6 +12,10 @@ from acquisition_controls import (
 )
 
 
+def owner_ok(**_kwargs):
+    return True
+
+
 class AcquisitionControlTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -72,7 +76,7 @@ class AcquisitionControlTests(unittest.TestCase):
         save_record(self.db, item)
         self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "opted_out")
         self.assertTrue(suppression_matches(self.db, item))
-        self.assertEqual(contact_block_reason(item, "email", self.db),
+        self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok),
                          "record_is_suppressed_or_opted_out")
 
     def test_imported_approved_state_requires_lifecycle_approval(self):
@@ -106,58 +110,62 @@ class AcquisitionControlTests(unittest.TestCase):
         self.assertEqual(contact_block_reason(self.record, "email", missing),
                          "suppression_store_unavailable")
 
-    def test_explicit_approval_and_empty_store_allow_reviewed_contact(self):
-        self.assertIsNone(contact_block_reason(self.record, "email", self.db))
+    def test_explicit_approval_fields_do_not_replace_trusted_owner_verifier(self):
+        self.assertEqual(contact_block_reason(self.record, "email", self.db, owner_verifier=owner_ok),
+                         "trusted_owner_verifier_unavailable")
+        self.assertIsNone(contact_block_reason(
+            self.record, "email", self.db, owner_verifier=owner_ok
+        ))
 
     def test_approved_channel_without_endpoint_blocks(self):
         item = dict(self.record, business_email=None)
-        self.assertEqual(contact_block_reason(item, "email", self.db),
+        self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok),
                          "approved_channel_endpoint_missing_or_unsupported")
 
     def test_contact_event_requires_gate_and_only_records_no_sending(self):
         updated = record_contact_event(self.db, self.record, "contacted", "email",
-                                       "operator", "approved message sent manually", "mail-123")
+                                       "operator", "approved message sent manually", "mail-123", owner_verifier=owner_ok)
         self.assertEqual(updated["status"], "contacted")
         self.assertEqual(lifecycle_history(self.db, "customer-1")[-1]["to_status"], "contacted")
         sent = record_contact_event(self.db, updated, "sent", "email",
-                                    "operator", "follow-up approved", "mail-124")
+                                    "operator", "follow-up approved", "mail-124", owner_verifier=owner_ok)
         self.assertEqual(sent["status"], "sent")
 
     def test_suppressed_contact_event_is_rejected(self):
         add_suppression(self.db, self.record, "unsubscribe")
         with self.assertRaisesRegex(ValueError, "Contact blocked"):
             record_contact_event(self.db, self.record, "contacted", "email",
-                                 "operator", "attempt", "mail-124")
+                                 "operator", "attempt", "mail-124", owner_verifier=owner_ok)
 
     def test_unsupported_contact_channel_fails_schema_gate(self):
         item = dict(self.record, contact_approval=dict(self.record["contact_approval"], channels=["instagram"]))
-        self.assertEqual(contact_block_reason(item, "instagram", self.db), "record_validation_failed")
+        self.assertEqual(contact_block_reason(item, "instagram", self.db, owner_verifier=owner_ok), "record_validation_failed")
 
     def test_invalid_record_fails_contact_gate(self):
         item = dict(self.record, sources=[])
-        self.assertEqual(contact_block_reason(item, "email", self.db), "record_validation_failed")
+        self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok), "record_validation_failed")
 
     def test_campaign_mismatch_blocks(self):
         item = dict(self.record, contact_approval=dict(self.record["contact_approval"], campaign_id="other"))
-        self.assertEqual(contact_block_reason(item, "email", self.db), "approval_campaign_mismatch")
+        self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok), "approval_campaign_mismatch")
 
     def test_channel_mismatch_blocks(self):
         self.assertEqual(contact_block_reason(self.record, "phone", self.db), "channel_not_approved")
 
     def test_no_human_approval_blocks(self):
         item = dict(self.record, contact_approval=None)
-        self.assertEqual(contact_block_reason(item, "email", self.db), "explicit_contact_approval_missing")
+        self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok), "explicit_contact_approval_missing")
 
     def test_record_optout_blocks_even_with_approval(self):
         item = dict(self.record, status="opted_out")
-        self.assertEqual(contact_block_reason(item, "email", self.db), "record_is_suppressed_or_opted_out")
+        self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok), "record_is_suppressed_or_opted_out")
 
     def test_global_suppression_crosses_campaigns_and_channels(self):
         add_suppression(self.db, self.record, "user opted out")
         other = dict(self.record, campaign_id="camp-b",
                      contact_approval=dict(self.record["contact_approval"], campaign_id="camp-b",
                                            channels=["email", "phone"]))
-        self.assertEqual(contact_block_reason(other, "phone", self.db),
+        self.assertEqual(contact_block_reason(other, "phone", self.db, owner_verifier=owner_ok),
                          "suppression_match_or_identity_unverifiable")
 
     def test_missing_identity_fails_closed(self):
@@ -168,7 +176,7 @@ class AcquisitionControlTests(unittest.TestCase):
 
     def test_filter_returns_only_allowed_and_reasons_for_blocked(self):
         add_suppression(self.db, self.record, "do not contact")
-        allowed, blocked = filter_contactable([self.record], "email", self.db)
+        allowed, blocked = filter_contactable([self.record], "email", self.db, owner_verifier=owner_ok)
         self.assertEqual(allowed, [])
         self.assertEqual(blocked[0]["reason"], "suppression_match_or_identity_unverifiable")
 

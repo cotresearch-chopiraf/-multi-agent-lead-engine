@@ -109,7 +109,7 @@ verified. Inbox analysis and draft creation do not count as outbound sends.
 - Record evidence of an already user-approved external contact through `record_contact_event`; it is an audit function only and never sends messages.
 - Record opt-outs and suppression through `suppress_record`; suppression is global, terminal, and cannot be cleared by editing the prospect row.
 - Customer and workforce status vocabularies are separate. Customer-only commercial outcomes must never be assigned to workforce candidates; workforce outcomes such as hired/declined/withdrawn must never be assigned to customers.
-- Contact-purpose exports are fail-closed and require a channel plus the shared controls database. Use audit-purpose exports only for internal review; never repurpose them as contact lists.
+- Internal prospect-list exports may be prepared independently and never trigger sending. Contact-purpose exports require a channel, shared controls database, and trusted owner verifier. Audit-purpose exports are for internal review.
 
 - Produce records conforming to `schemas/prospect.schema.json`, preserving target type and source provenance.
 - If local Python/command execution is available, run `python runtime/acquisition_runtime.py validate <records.json>` before delivery. Validation failure blocks a claim that the dataset is complete.

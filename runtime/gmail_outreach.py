@@ -47,6 +47,8 @@ def send_first_touch(
     instant = now or datetime.now(timezone.utc)
     if instant.tzinfo is None:
         raise ValueError("now must be timezone-aware")
+    if not isinstance(to, str) or to.strip().lower() != str(record.get("business_email", "")).strip().lower():
+        raise PermissionError("First-touch recipient must match the prospect's approved email")
     policy = get_account_policy(db_path, account_id)
     if not policy:
         raise PermissionError("Owner has not configured a sending-account limit and window")
@@ -63,16 +65,21 @@ def send_first_touch(
         message_id = item.get("id")
         internal_date = item.get("internal_date")
         evidence_ref = item.get("evidence_ref")
+        recipients = item.get("recipients")
         if not all(isinstance(x, str) and x.strip()
                    for x in (message_id, internal_date, evidence_ref)):
             raise PermissionError("Sent mailbox message lacks provider evidence")
+        if not isinstance(recipients, list) or not recipients or any(
+            not isinstance(value, str) or not value.strip() for value in recipients
+        ):
+            raise PermissionError("Sent mailbox recipient details are incomplete")
         try:
             occurred_at = datetime.fromisoformat(internal_date.replace("Z", "+00:00"))
         except ValueError as exc:
             raise PermissionError("Sent mailbox timestamp is invalid") from exc
         record_external_sent(
             db_path, account_id, message_id, occurred_at, evidence_ref,
-            provider_verifier=provider_verifier,
+            recipient_emails=recipients, provider_verifier=provider_verifier,
         )
     sync_evidence_ref = sent_scan.get("evidence_ref")
     if not isinstance(sync_evidence_ref, str) or not sync_evidence_ref.strip():

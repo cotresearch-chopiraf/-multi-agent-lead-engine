@@ -23,14 +23,14 @@ Maintain traceable prospect and candidate records, preserving source evidence, w
 5. Record lifecycle changes as timestamped events; do not silently overwrite status history.
 6. Track consent/contact basis, suppression, opt-out, and retention/deletion requests separately from source visibility.
 7. Restrict contact-level data to the relevant workspace and authorized users.
-8. Validate against `../../../../schemas/prospect.schema.json`. If local Python is available and the repository checkout is present, run `python runtime/acquisition_runtime.py validate <records.json>`.
-9. Export with `python runtime/acquisition_runtime.py export-csv <records.json> <output.csv>`. Retain JSON as canonical data and keep provenance in `sources`.
+8. Validate against `../../../../schemas/prospect.schema.json`. Run the bundled validator at `references/runtime/acquisition_runtime.py` in native packages or `runtime/acquisition_runtime.py` in the universal package/repository checkout.
+9. Contact-purpose export is fail-closed: supply `--channel` and the shared `--controls-db` path. Use `--purpose audit` only for internal audit exports; never repurpose audit output as a contact list.
 10. Use `python runtime/acquisition_runtime.py dedupe <records.json> <unique.json> --duplicates <review.json>` as a review aid only.
 11. If runtime/file tools are unavailable, return structured records in the host's supported format and disclose the limitation.
 
 ## Runtime availability
 
-The runtime CLI is not bundled inside standalone native skill packages. Its commands work only from a repository checkout root where `runtime/acquisition_runtime.py` exists. If that checkout is unavailable, do not claim CLI validation, export, deduplication, or analytics; use host-supported structured output and disclose the limitation.
+The validator and controls runtime are bundled inside generated native skill packages under `references/runtime/`. They are also available under `runtime/` in a repository checkout and the universal package. If Python execution or the shared SQLite store is unavailable, restrict the workflow to research and drafts; do not create contact-ready lists or claim enforcement.
 
 ## Output
 Auditable records, lifecycle timeline, duplicate review queue, suppression state, and export manifest.
@@ -49,3 +49,22 @@ Auditable records, lifecycle timeline, duplicate review queue, suppression state
 - [ ] Duplicate review preserves ambiguous cases.
 - [ ] Cross-workspace access is prevented.
 - [ ] Suppression and retention rules are enforced.
+
+
+## Lifecycle and suppression enforcement
+
+Never change `status` directly. Use the shared
+`references/runtime/acquisition_controls.py` transition API and preserve its append-only
+event history. Use `suppress_record` for opt-outs/refusals; the durable global
+suppression store is authoritative across campaigns and channels. Do not
+delete suppression history or re-enable a record by editing its fields.
+
+
+## Persistent local CRM records
+
+Use the shared SQLite store through `save_record`, `get_record`, and
+`list_records`. Store customer and workforce records in separate target_type
+partitions. Direct changes to status or contact_status are rejected; route
+them through lifecycle/suppression/contact-event APIs. The store is local
+workspace persistence, not a hosted multi-tenant CRM. Keep the database out of
+Git and secure the host filesystem.

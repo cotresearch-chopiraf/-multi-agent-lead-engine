@@ -46,3 +46,15 @@ Official reference:
 - `BLOCKED`: a specific capability or permission prevents a required step.
 
 Never upgrade a status based on another agent's test or an assumed import path.
+
+
+## Runtime enforcement boundary
+
+The universal package contains the shared Python validator, SQLite record store,
+global suppression ledger, and lifecycle transition controls. The consumer Muse
+app's Markdown handoff is not itself an executable runtime. If that Muse
+session cannot execute the bundled Python module and access the same durable
+SQLite database used by the other agents, it is limited to research and drafts:
+no contact-ready exports and no claim that suppression/lifecycle enforcement
+ran. A trusted human-approval interface is also required before any external
+contact; the runtime does not authenticate approvers or send messages.

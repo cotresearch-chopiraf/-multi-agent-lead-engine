@@ -103,7 +103,8 @@
     },
     "status": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Path-specific lifecycle state; see conditional enums below."
     },
     "contact_status": {
       "enum": [
@@ -166,6 +167,98 @@
     "updated_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "contact_approval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "approved_by",
+        "approved_at",
+        "campaign_id",
+        "channels"
+      ],
+      "properties": {
+        "approved_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "campaign_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "channels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "email",
+              "phone",
+              "linkedin",
+              "website"
+            ]
+          }
+        }
+      },
+      "description": "Human approval bound to this campaign and explicit channels. Does not override suppression."
+    },
+    "lifecycle_approval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "approved_by",
+        "approved_at",
+        "decision",
+        "evidence_ref"
+      ],
+      "properties": {
+        "approved_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "rejected",
+            "opportunity",
+            "won",
+            "lost",
+            "offered",
+            "hired",
+            "declined",
+            "withdrawn"
+          ]
+        },
+        "evidence_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "Human decision evidence required for consequential lifecycle transitions."
+    },
+    "suppression_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Reason captured for an opt-out or suppression, when available."
     }
   },
   "allOf": [
@@ -190,6 +283,45 @@
           },
           "workforce_fit": {
             "type": "null"
+          },
+          "status": {
+            "enum": [
+              "discovered",
+              "researched",
+              "enriched",
+              "verified",
+              "qualified",
+              "review_needed",
+              "rejected",
+              "reviewed",
+              "drafted",
+              "approved",
+              "contacted",
+              "sent",
+              "replied",
+              "suppressed",
+              "opted_out",
+              "opportunity",
+              "won",
+              "lost"
+            ]
+          },
+          "lifecycle_approval": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "opportunity",
+                  "won",
+                  "lost"
+                ]
+              }
+            }
           }
         }
       }
@@ -212,6 +344,266 @@
           },
           "customer_fit": {
             "type": "null"
+          },
+          "status": {
+            "enum": [
+              "discovered",
+              "researched",
+              "enriched",
+              "verified",
+              "qualified",
+              "review_needed",
+              "rejected",
+              "reviewed",
+              "drafted",
+              "approved",
+              "contacted",
+              "sent",
+              "replied",
+              "suppressed",
+              "opted_out",
+              "offered",
+              "hired",
+              "declined",
+              "withdrawn"
+            ]
+          },
+          "lifecycle_approval": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "offered",
+                  "hired",
+                  "declined",
+                  "withdrawn"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contact_status": {
+            "enum": [
+              "approved",
+              "contacted"
+            ]
+          }
+        },
+        "required": [
+          "contact_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "contact_approval"
+        ],
+        "properties": {
+          "contact_approval": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "rejected",
+              "opportunity",
+              "won",
+              "lost"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "lifecycle_approval"
+        ],
+        "properties": {
+          "lifecycle_approval": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "offered",
+              "hired",
+              "declined",
+              "withdrawn"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "lifecycle_approval"
+        ],
+        "properties": {
+          "lifecycle_approval": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "contacted",
+              "sent",
+              "replied"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "contact_approval",
+          "contact_status"
+        ],
+        "properties": {
+          "contact_approval": {
+            "type": "object"
+          },
+          "contact_status": {
+            "enum": [
+              "contacted",
+              "replied"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contact_status": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "contact_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contact_status": {
+            "const": "contacted"
+          }
+        },
+        "required": [
+          "contact_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "contacted",
+              "sent"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contact_status": {
+            "const": "replied"
+          }
+        },
+        "required": [
+          "contact_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "replied"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contact_status": {
+            "const": "suppressed"
+          }
+        },
+        "required": [
+          "contact_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "suppressed"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contact_status": {
+            "const": "opted_out"
+          }
+        },
+        "required": [
+          "contact_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "opted_out"
+            ]
           }
         }
       }

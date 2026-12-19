@@ -416,10 +416,14 @@ def lifecycle_history(db_path: str | Path, record_id: str) -> list[dict]:
         return [dict(row) for row in rows]
 
 
-def filter_contactable(records: list[dict], channel: str, db_path: str | Path) -> tuple[list[dict], list[dict]]:
+def filter_contactable(
+    records: list[dict], channel: str, db_path: str | Path, *,
+    owner_verifier=None,
+) -> tuple[list[dict], list[dict]]:
     allowed, blocked = [], []
     for record in records:
-        reason = contact_block_reason(record, channel, db_path)
+        reason = contact_block_reason(record, channel, db_path,
+                                      owner_verifier=owner_verifier)
         (allowed if reason is None else blocked).append(
             record if reason is None else {"id": record.get("id"), "reason": reason})
     return allowed, blocked

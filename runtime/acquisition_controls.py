@@ -69,6 +69,12 @@ def _connect(db_path: str | Path) -> sqlite3.Connection:
     return db
 
 
+def initialize_controls_store(db_path: str | Path) -> None:
+    """Explicitly initialize the shared workspace control database."""
+    with _connect(db_path):
+        pass
+
+
 def _identity_values(record: dict) -> set[str]:
     values = set()
     rid = record.get("id")
@@ -100,7 +106,9 @@ def _hash(value: str) -> str:
 def add_suppression(db_path: str | Path, record: dict, reason: str,
                     scope: str = "global") -> int:
     """Add durable suppression. Global scope covers every campaign and channel."""
-    if not reason.strip():
+    if scope != "global":
+        raise ValueError("Only global cross-campaign/channel suppression is supported")
+    if not isinstance(reason, str) or not reason.strip():
         raise ValueError("A suppression reason is required")
     keys = _identity_values(record)
     if not keys:
@@ -147,7 +155,10 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "contact_approval_timestamp_invalid"
     if approval["campaign_id"] != record.get("campaign_id"):
         return "approval_campaign_mismatch"
-    if channel not in approval.get("channels", []):
+    channels = approval.get("channels")
+    if not isinstance(channels, list) or any(not isinstance(x, str) for x in channels):
+        return "contact_approval_channels_invalid"
+    if channel not in channels:
         return "channel_not_approved"
     endpoint_fields = {"email": "business_email", "phone": "public_business_phone",
                        "linkedin": "public_professional_url", "website": "website"}
@@ -173,6 +184,8 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
         raise ValueError("Record target_type must be customer or workforce")
     if not all(isinstance(x, str) and x.strip() for x in (actor, reason, new_status)):
         raise ValueError("actor, reason and new_status are required")
+    if not Path(db_path).is_file():
+        raise ValueError("Shared controls database is unavailable; lifecycle update blocked")
     old = record.get("status")
     graph = CUSTOMER_TRANSITIONS if record["target_type"] == "customer" else WORKFORCE_TRANSITIONS
     if old not in graph:

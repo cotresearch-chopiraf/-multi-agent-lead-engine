@@ -23,6 +23,10 @@ This pack coordinates one reusable acquisition method for customer prospects and
 
 The agent must inspect the tools actually available in its host before discovery. If a required capability is missing, it must report the exact blocker rather than simulate a search or invent records. Create workspace/campaign IDs internally when absent.
 
+## Configurable outreach automation
+
+The skills contain no universal daily send cap. Each deployment owner configures their own sending-account limit and measurement window; all agents sharing that account must use the same authoritative counter and runtime gate. No setting or no verifiable enforcement means no automatic send. Preparing/exporting a contact list does not trigger outreach. First-touch sending may be automated only for explicitly enabled campaigns; replies are analyzed and saved as drafts for the user to send. Hourly inbox monitoring is a requested cadence and is active only when a real scheduler and Gmail connector have been installed and verified. Owners must have real global, project, and prospect pause/resume controls.
+
 ## Skills
 
 - [acquisition-orchestrator](acquisition-orchestrator/SKILL.md) — coordinates and executes the full workflow.
@@ -51,7 +55,7 @@ A plan-only response does not pass. A successful execution test requires real so
 
 Apify is frozen/disabled. No Apify API, MCP, Actors, tokens, paid runs, trials, subscriptions, or paid scraping substitutes in the current MVP. Use only tools already available, permitted public sources, official websites, and user-provided files. Do not bypass access controls or source limits.
 
-Research and drafting do not authorize contact. Sending messages, contacting candidates, publishing roles, or making commitments requires explicit approval for the specific campaign and channel. Respect opt-outs and applicable privacy/employment laws. Instagram prospecting must follow its dedicated workflow and may not infer paid-ad performance from organic posts.
+Research and drafting do not authorize contact. First-touch automation requires explicit owner enablement plus a configured per-account limit and verified runtime enforcement. Replies remain draft-only; negotiation is restricted to owner-defined commercial boundaries. Respect opt-outs and applicable privacy/employment laws. Instagram prospecting must follow its dedicated workflow and may not infer paid-ad performance from organic posts.
 
 
 ## Enforced controls and portability

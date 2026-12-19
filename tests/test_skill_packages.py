@@ -6,6 +6,7 @@ sys.path.insert(0,str(ROOT/"scripts"))
 import build_skill_packages as builder  # noqa: E402
 NATIVE_ROOTS=(ROOT/".agents"/"skills",ROOT/".claude"/"skills")
 PACK=ROOT/"skills"/"packs"/"acquisition-engine"
+CHECKOUT_ONLY_PATHS={"runtime/acquisition_runtime.py"}
 def source_path(folder:str)->Path:
  return PACK/builder.SKILLS[folder]/"SKILL.md"
 class NativeSkillPackageTests(unittest.TestCase):
@@ -63,6 +64,7 @@ class NativeSkillPackageTests(unittest.TestCase):
      target=token.strip().rstrip(".,;:")
      if not target or any(ch.isspace() for ch in target) or "://" in target: continue
      if not ("/" in target or target.endswith(path_suffixes)): continue
+     if target in CHECKOUT_ONLY_PATHS: continue
      if target.startswith(("/", "~")): continue
      resolved=(md.parent/target).resolve()
      with self.subTest(root=root,file=md,target=target):

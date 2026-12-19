@@ -7,6 +7,11 @@ mode: portable
 
 # Workforce Sourcing
 
+## Required reading
+
+- [Execution Contract](../EXECUTION-CONTRACT.md)
+- [Research and Data Governance](../RESEARCH-AND-DATA-GOVERNANCE.md)
+
 ## Purpose
 Discover potential employees, contractors, specialists, or other professional talent for a specific, user-confirmed role or capability need.
 

@@ -264,6 +264,8 @@ def reserve_first_touch(
         raise ValueError("now must be timezone-aware")
     with _db(db_path) as db:
         db.execute("BEGIN IMMEDIATE")
+        if _suppressed(db_path, record):
+            raise PermissionError("Recipient is suppressed or suppression cannot be verified")
         prior = db.execute(
             "SELECT status FROM outbound_attempts WHERE account_id=? AND message_key=?",
             (account_id, message_key),
@@ -299,8 +301,11 @@ def reserve_first_touch(
         cutoff = _stamp(instant - timedelta(seconds=policy["window_seconds"]))
         used = db.execute(
             """SELECT COUNT(*) AS n FROM outbound_attempts
-               WHERE account_id=? AND created_at>=? AND status IN ('reserved','sent')""",
-            (account_id, cutoff),
+               WHERE account_id=? AND (
+                 (status='reserved' AND created_at>=?) OR
+                 (status='sent' AND COALESCE(sent_at,created_at)>=?)
+               )""",
+            (account_id, cutoff, cutoff),
         ).fetchone()["n"]
         if used >= policy["message_limit"]:
             raise PermissionError("Owner-configured rolling sending limit reached")

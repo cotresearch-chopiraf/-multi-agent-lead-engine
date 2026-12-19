@@ -34,7 +34,7 @@ python -m unittest discover -s tests/runtime -v
 
 ## Enforced suppression and lifecycle controls
 
-The shared `runtime/acquisition_controls.py` module is mandatory for every
+The shared the shared controls module module is mandatory for every
 agent that prepares contact-ready output or changes lifecycle state. It uses
 only the Python standard library and a single shared SQLite database per
 workspace. All agents must use the same database path; a missing/unreadable

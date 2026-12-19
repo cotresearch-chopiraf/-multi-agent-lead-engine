@@ -209,14 +209,20 @@ def deduplicate(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
 
 
 def export_csv(records: list[dict[str, Any]], path: Path, purpose: str = "contact",
-               channel: str | None = None, controls_db: Path | None = None) -> int:
+               channel: str | None = None, controls_db: Path | None = None,
+               owner_verifier=None) -> int:
     """Export contact-ready rows by default; audit export must be explicitly requested."""
     if purpose == "contact":
         if not channel or controls_db is None:
             raise ValueError("Contact export requires --channel and --controls-db; fail closed")
         try:
-            from acquisition_controls import filter_contactable
-            records, blocked = filter_contactable(records, channel, controls_db)
+            try:
+                from .acquisition_controls import filter_contactable
+            except ImportError:
+                from acquisition_controls import filter_contactable
+            records, blocked = filter_contactable(
+                records, channel, controls_db, owner_verifier=owner_verifier
+            )
         except (OSError, ValueError, RuntimeError) as exc:
             raise ValueError(f"Contact export blocked: suppression controls unavailable: {exc}") from exc
     elif purpose != "audit":

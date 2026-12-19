@@ -41,7 +41,8 @@ WORKFORCE_TRANSITIONS = {
     "approved": {"contacted", "sent"},
     "contacted": {"replied", "offered", "withdrawn"},
     "sent": {"replied", "offered", "withdrawn"},
-    "replied": {"offered", "withdrawn"},
+    "replied": {"interviewing", "offered", "withdrawn"},
+    "interviewing": {"offered", "declined", "withdrawn"},
     "offered": {"hired", "declined", "withdrawn"},
     "rejected": set(), "hired": set(), "declined": set(), "withdrawn": set(),
 }
@@ -86,7 +87,7 @@ def _identity_values(record: dict) -> set[str]:
         values.add("id:" + rid.strip().lower())
     email = record.get("business_email")
     if isinstance(email, str) and email.strip():
-        values.add("email:" + email.strip().lower())
+        values.add("email:" + email.strip().casefold())
     phone = record.get("public_business_phone")
     if isinstance(phone, str) and phone.strip():
         digits = re.sub(r"\D", "", phone)
@@ -95,11 +96,6 @@ def _identity_values(record: dict) -> set[str]:
     profile = record.get("public_professional_url")
     if isinstance(profile, str) and profile.strip():
         values.add("profile:" + profile.rstrip("/").lower())
-    website = record.get("website")
-    if isinstance(website, str):
-        host = (urlparse(website).hostname or "").lower().removeprefix("www.")
-        if host:
-            values.add("domain:" + host)
     return values
 
 
@@ -128,6 +124,8 @@ def suppression_matches(db_path: str | Path, record: dict) -> bool:
     keys = _identity_values(record)
     if not keys:
         return True  # no reliable identity: fail closed
+    if not Path(db_path).is_file():
+        return True
     with _connect(db_path) as db:
         for key in keys:
             row = db.execute("SELECT 1 FROM suppression WHERE key_hash=? LIMIT 1",
@@ -143,6 +141,8 @@ def save_record(db_path: str | Path, record: dict) -> None:
         from acquisition_runtime import validate_record
     except ImportError as exc:
         raise RuntimeError("Runtime validator is unavailable; record persistence blocked") from exc
+    if not isinstance(record, dict):
+        raise ValueError("Record must be an object")
     errors = validate_record(record)
     if errors:
         raise ValueError("Record validation failed: " + "; ".join(errors))
@@ -159,7 +159,11 @@ def save_record(db_path: str | Path, record: dict) -> None:
             prior = json.loads(existing[3])
             if prior.get("contact_status") != record.get("contact_status"):
                 raise ValueError("Direct contact_status edits are blocked; use control APIs")
-        elif record["status"] in BLOCKING_STATES:
+        else:
+            allowed_initial = {"discovered"} if record["target_type"] == "customer" else {"discovered", "applied"}
+            if record["status"] not in allowed_initial:
+                raise ValueError("New records must start in an initial state; lifecycle transitions require the lifecycle API")
+        if existing is None and record["status"] in BLOCKING_STATES:
             reason = record.get("suppression_reason") or "imported blocking status"
             for key in _identity_values(record):
                 db.execute("INSERT OR IGNORE INTO suppression VALUES (?, ?, ?, ?, ?)",
@@ -230,6 +234,8 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "record_is_suppressed_or_opted_out"
     if not channel or not isinstance(channel, str):
         return "channel_not_specified"
+    # Text fields are agent-controlled and cannot prove human consent. Until a trusted host-side verifier exists, fail closed.
+    return "trusted_human_approval_verifier_unavailable"
     approval = record.get("contact_approval")
     if not isinstance(approval, dict):
         return "explicit_contact_approval_missing"
@@ -299,8 +305,9 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
     if new_status in {"contacted", "sent"}:
         raise ValueError("Contact states require the separate contact approval gate")
     decision_states = {"approved", "rejected", "opportunity", "won", "lost",
-                       "offered", "hired", "declined", "withdrawn"}
+                       "offered", "hired", "declined", "withdrawn", "interviewing"}
     if new_status in decision_states:
+        raise ValueError("Trusted human lifecycle approval verifier is unavailable; decision transition blocked")
         decision = record.get("lifecycle_approval")
         if not isinstance(decision, dict) or decision.get("decision") != new_status:
             raise ValueError(f"Human lifecycle approval for '{new_status}' is required")

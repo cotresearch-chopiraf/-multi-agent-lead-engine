@@ -117,12 +117,12 @@ use this exact same path):
 python -c "from runtime.acquisition_controls import initialize_controls_store; initialize_controls_store('data/acquisition-controls.sqlite3')"
 ```
 
-The contact approval object must identify the human approver, timestamp,
-campaign, and approved channels. The runtime validates the evidence structure
-but cannot authenticate the human identity; the host must obtain approvals
-through a trusted human-controlled mechanism. The same store path must be
+The legacy contact approval object is evidence metadata only; it is not proof
+that the human approver is genuine. Contact checks and contact-purpose exports
+require a trusted host-side owner verifier. The same store path must be
 configured across every agent. Re-check suppression immediately before every
-external action to reduce time-of-check/time-of-use risk. Approval does not override suppression and
-does not authorize the agent to send; the user must separately approve any
-actual external action. The host agent must persist the record returned by a
-lifecycle operation. Direct status edits are prohibited.
+external action. The newer outreach policy module additionally requires
+provider verification and an account-wide Sent-folder reconciliation before
+each first-touch reservation. A host that cannot provide these trusted
+interfaces must keep sending disabled. The host agent must persist the record
+returned by a lifecycle operation. Direct status edits are prohibited.

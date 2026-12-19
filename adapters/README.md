@@ -27,3 +27,15 @@ The builder regenerates the Codex and Claude Code skill directories and creates 
 ## Capability boundary
 
 A discoverable skill supplies instructions and references; it does not grant browser, search, filesystem, messaging, CRM, or API access. Each host must expose the required tools. The agent must inspect actual tool availability and report blockers. Successful package validation is not an end-to-end acquisition test.
+
+
+## Vendor-neutral package
+
+The build now emits `dist/acquisition-engine-universal.zip`, containing the
+canonical skills, schema, runtime controls, and universal integration
+contract. Any host with a documented file/skill import path can use it after
+capability validation. Hosts without Python execution or shared persistent
+storage are limited to research/drafts and cannot claim full suppression or
+lifecycle enforcement. Native skill discovery is generated for Codex and
+Claude Code; Manus receives its archive; Meta Muse consumer app remains a
+playbook handoff because no arbitrary SKILL.md installer is documented.

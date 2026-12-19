@@ -73,6 +73,16 @@ def _db(path: str | Path) -> sqlite3.Connection:
     );
     CREATE INDEX IF NOT EXISTS outbound_window_idx
       ON outbound_attempts(account_id,created_at,status);
+    CREATE TABLE IF NOT EXISTS outbound_recipients (
+      account_id TEXT NOT NULL,
+      message_key TEXT NOT NULL,
+      recipient_email TEXT NOT NULL,
+      PRIMARY KEY(account_id,message_key,recipient_email),
+      FOREIGN KEY(account_id,message_key)
+        REFERENCES outbound_attempts(account_id,message_key) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS outbound_recipient_idx
+      ON outbound_recipients(account_id,recipient_email);
     CREATE TABLE IF NOT EXISTS outreach_events (
       event_id INTEGER PRIMARY KEY AUTOINCREMENT,
       account_id TEXT NOT NULL,
@@ -286,9 +296,11 @@ def reserve_first_touch(
         if blocked:
             raise PermissionError(blocked)
         already_contacted = db.execute(
-            """SELECT 1 FROM outbound_attempts
-               WHERE account_id=? AND lower(recipient_email)=lower(?)
-                 AND status IN ('reserved','sent') LIMIT 1""",
+            """SELECT 1 FROM outbound_recipients r
+               JOIN outbound_attempts a
+                 ON a.account_id=r.account_id AND a.message_key=r.message_key
+               WHERE r.account_id=? AND lower(r.recipient_email)=lower(?)
+                 AND a.status IN ('reserved','sent') LIMIT 1""",
             (account_id, record["business_email"].strip()),
         ).fetchone()
         if already_contacted:
@@ -327,6 +339,10 @@ def reserve_first_touch(
                VALUES (?,?,?,?,?,?,'reserved',?)""",
             (account_id, message_key, campaign_id, prospect_id, agent_id,
              record["business_email"].strip().lower(), _stamp(instant)),
+        )
+        db.execute(
+            "INSERT INTO outbound_recipients VALUES (?,?,?)",
+            (account_id, message_key, record["business_email"].strip().lower()),
         )
         return {"account_id": account_id, "message_key": message_key,
                 "campaign_id": campaign_id, "prospect_id": prospect_id,
@@ -391,7 +407,8 @@ def fail_send(db_path: str | Path, account_id: str, message_key: str,
 def record_external_sent(
     db_path: str | Path, account_id: str, provider_message_id: str,
     occurred_at: datetime, evidence_ref: str, recipient_email: str | None = None,
-    *, provider_verifier: Callable[..., bool] | None = None,
+    *, recipient_emails: list[str] | None = None,
+    provider_verifier: Callable[..., bool] | None = None,
 ) -> None:
     """Import a sent message made outside this runtime into the shared account counter."""
     provider_message_id = _required_text(provider_message_id, "provider_message_id")
@@ -402,8 +419,14 @@ def record_external_sent(
     if occurred_at.tzinfo is None:
         raise ValueError("occurred_at must be timezone-aware")
     key = "provider:" + provider_message_id
+    recipients = set()
     if recipient_email is not None:
-        recipient_email = _required_text(recipient_email, "recipient_email").lower()
+        recipients.add(_required_text(recipient_email, "recipient_email").lower())
+    if recipient_emails is not None:
+        if not isinstance(recipient_emails, list):
+            raise ValueError("recipient_emails must be a list")
+        recipients.update(_required_text(item, "recipient_email").lower()
+                          for item in recipient_emails)
     with _db(db_path) as db:
         db.execute(
             """INSERT OR IGNORE INTO outbound_attempts
@@ -413,6 +436,11 @@ def record_external_sent(
             (account_id, key, recipient_email, _stamp(occurred_at), _stamp(occurred_at),
              provider_message_id, evidence_ref),
         )
+        for recipient in recipients:
+            db.execute(
+                "INSERT OR IGNORE INTO outbound_recipients VALUES (?,?,?)",
+                (account_id, key, recipient),
+            )
 
 
 def _event(db: sqlite3.Connection, account_id: str, campaign_id: str,

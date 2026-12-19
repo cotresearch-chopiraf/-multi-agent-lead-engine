@@ -48,6 +48,7 @@ store blocks contact eligibility.
 - Apply status changes with `transition_status(db, record, new_status, actor, reason)`.
   It rejects illegal cross-pipeline transitions and appends an audit event.
 - `lifecycle_history(db, record_id)` reads the event history.
+- `record_contact_event(...)` records evidence of a user-approved external contact; it never sends anything.
 - Contact CSV export is fail-closed by default:
   `python runtime/acquisition_runtime.py export-csv records.json contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3`
 - Audit export must be explicitly requested:

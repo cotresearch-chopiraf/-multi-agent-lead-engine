@@ -42,7 +42,7 @@ class RuntimeTests(unittest.TestCase):
         bad = record(target_type=["customer"], status=["verified"], created_at="2026-12-18T10:00:00")
         errors = runtime.validate_record(bad)
         self.assertTrue(any("target_type must be customer or workforce" in e for e in errors))
-        self.assertTrue(any("unsupported lifecycle status" in e for e in errors))
+        self.assertTrue(any("unsupported" in e and "lifecycle status" in e for e in errors))
         self.assertTrue(any("ISO-8601 datetime" in e for e in errors))
 
     def test_accepts_legacy_lead_lifecycle_stages(self):
@@ -71,7 +71,7 @@ class RuntimeTests(unittest.TestCase):
     def test_csv_export_preserves_sources_as_json(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "records.csv"
-            runtime.export_csv([record()], path)
+            runtime.export_csv([record()], path, purpose="audit")
             with path.open(encoding="utf-8-sig", newline="") as handle:
                 row = next(csv.DictReader(handle))
             self.assertEqual(json.loads(row["sources"])[0]["claim"], "Company profile")

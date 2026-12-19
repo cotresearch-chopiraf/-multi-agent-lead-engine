@@ -1,6 +1,6 @@
 ---
-name: customer-research
-description: Discover and research customer-side organizations by coordinating the retained lead-generation skills and permitted social discovery channels under the unified acquisition contract.
+name: acquisition-customer-research
+description: Discover and research customer organizations using permitted public sources. Use when asked to find companies, buyers, distributors, partners, or customer prospects.
 version: 1.1.0
 mode: portable
 ---
@@ -15,7 +15,6 @@ Provide the customer-side specialist path for the unified Acquisition Engine. Re
 
 - `../EXECUTION-CONTRACT.md`
 - `../RESEARCH-AND-DATA-GOVERNANCE.md`
-- `../acquisition-orchestrator/SKILL.md`
 - `../../lead-generation/lead-discovery/SKILL.md`
 - `../../lead-generation/company-research/SKILL.md`
 

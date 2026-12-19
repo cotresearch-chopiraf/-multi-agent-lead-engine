@@ -91,9 +91,9 @@ class AcquisitionControlTests(unittest.TestCase):
     def test_lifecycle_transition_updates_persistent_record(self):
         item = self.stored_record()
         save_record(self.db, item)
-        updated = transition_status(self.db, item, "qualified", "reviewer", "fit confirmed")
-        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "qualified")
-        self.assertEqual(updated["status"], "qualified")
+        updated = transition_status(self.db, item, "researched", "reviewer", "research completed")
+        self.assertEqual(get_record(self.db, "ws-1", "persist-1")["status"], "researched")
+        self.assertEqual(updated["status"], "researched")
 
     def test_lifecycle_update_fails_when_shared_store_missing(self):
         missing = Path(self.temp.name) / "absent.sqlite3"

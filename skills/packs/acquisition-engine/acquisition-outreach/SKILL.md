@@ -51,9 +51,9 @@ never implement a per-agent counter or a skill-local pause flag.
 - Explicitly enable the campaign through the trusted owner control.
 - Before each send, reconcile the account's Sent folder for the complete configured rolling window, import every external/manual send, and require provider-verifiable evidence that the reconciliation completed.
 - Reserve the message through `reserve_first_touch`. It requires trusted owner and provider verifiers, an approved prospect state, a campaign enabled by the owner, suppression clearance, no active pause, deduplication, and remaining account-wide allowance.
-- Use the authenticated Gmail sender only after reservation. Confirm with `confirm_sent` only after Gmail returns a sent message ID and the host verifies that message. Keep ambiguous attempts reserved until reconciled; release only definitive failures.
+- Use the Gmail orchestration helper to reconcile Sent, reserve, and send the first-touch message. Confirm only after Gmail returns a sent message ID and the host verifies that message. Keep ambiguous attempts reserved until reconciled; release only definitive failures.
 - Route global, project/campaign, and prospect pause/resume commands to `set_pause` through the trusted owner control. The host must enforce the pause at the actual send boundary.
-- Register inbound Gmail message IDs with `register_inbound`, read the thread, create a Gmail draft, then verify and link it with `mark_inbound_drafted`. Never send the reply automatically.
+- Use the Gmail inbox helper to register inbound message IDs, read the thread, create a Gmail draft, and verify/link it. A draft ID is stored before verification so retries reuse it rather than creating another draft. Never send the reply automatically.
 
 If the host cannot securely provide owner/provider verification, reconcile the full Sent folder, share one database across agents, or enforce pause state at send time, automatic sending remains blocked.
 

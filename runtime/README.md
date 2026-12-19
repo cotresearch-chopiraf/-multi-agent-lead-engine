@@ -30,3 +30,31 @@ python -m unittest discover -s tests/runtime -v
 - A `verified` record is not consent to contact.
 - The CLI does not send, publish, spend, or connect to external services.
 - Persistent CRM, event-history storage, automated discovery, and Muse runtime compatibility remain separate capabilities and must be tested in the host environment.
+
+
+## Enforced suppression and lifecycle controls
+
+The shared `runtime/acquisition_controls.py` module is mandatory for every
+agent that prepares contact-ready output or changes lifecycle state. It uses
+only the Python standard library and a single shared SQLite database per
+workspace. All agents must use the same database path; a missing/unreadable
+store blocks contact eligibility.
+
+- Record opt-outs with `suppress_record(db, record, reason, opted_out=True)`.
+  Suppression is durable and global across campaigns/channels. It cannot be
+  cleared by editing a prospect row.
+- Check every recipient/channel with `contact_block_reason(record, channel, db)`.
+  A result other than `None` is a hard block.
+- Apply status changes with `transition_status(db, record, new_status, actor, reason)`.
+  It rejects illegal cross-pipeline transitions and appends an audit event.
+- `lifecycle_history(db, record_id)` reads the event history.
+- Contact CSV export is fail-closed by default:
+  `python runtime/acquisition_runtime.py export-csv records.json contacts.csv --channel email --controls-db data/acquisition-controls.sqlite3`
+- Audit export must be explicitly requested:
+  `python runtime/acquisition_runtime.py export-csv records.json audit.csv --purpose audit`
+
+The contact approval object must identify the human approver, timestamp,
+campaign, and approved channels. Approval does not override suppression and
+does not authorize the agent to send; the user must separately approve any
+actual external action. The host agent must persist the record returned by a
+lifecycle operation. Direct status edits are prohibited.

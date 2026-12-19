@@ -28,6 +28,10 @@ Customer and workforce workflows share discovery, evidence, verification, qualif
 - `docs/`: architecture, data model, safety, and platform compatibility.
 - `templates/`: blank reusable campaign and workspace templates.
 
+## دليل سريع بالعربية
+
+ابدأ بقراءة [دليل التشغيل المختصر بالعربية](adapters/universal/START-HERE-AR.md) لمعرفة الحزمة المناسبة وحدود التشغيل الحالية.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md).

@@ -6,7 +6,7 @@ from pathlib import Path
 from runtime.outreach_policy import (
     configure_account_limit, get_account_policy, set_campaign_enabled, set_pause,
     reserve_first_touch, confirm_sent, fail_send, record_external_sent,
-    register_inbound, mark_inbound_drafted, inbound_state,
+    register_inbound, record_inbound_draft_candidate, mark_inbound_drafted, inbound_state,
     record_outreach_event, outreach_history,
 )
 from runtime.acquisition_controls import initialize_controls_store
@@ -165,6 +165,7 @@ class OutreachPolicyTests(unittest.TestCase):
         )
         self.assertTrue(first)
         self.assertFalse(second)
+        record_inbound_draft_candidate(self.db, self.account, "in-1", "draft-1")
         mark_inbound_drafted(
             self.db, self.account, "in-1", "draft-1",
             provider_verifier=provider_ok,
@@ -180,6 +181,30 @@ class OutreachPolicyTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):
             mark_inbound_drafted(self.db, self.account, "in-2", "draft-2")
+
+    def test_unverified_draft_candidate_is_reused_instead_of_duplicated(self):
+        register_inbound(
+            self.db, account_id=self.account, message_id="in-pending",
+            thread_id="thread-pending", evidence_ref="gmail:message/in-pending",
+            campaign_id="campaign-1", prospect_id="prospect-1",
+            provider_verifier=provider_ok,
+        )
+        record_inbound_draft_candidate(
+            self.db, self.account, "in-pending", "draft-pending"
+        )
+        with self.assertRaisesRegex(PermissionError, "not verified"):
+            mark_inbound_drafted(
+                self.db, self.account, "in-pending", "draft-pending",
+                provider_verifier=lambda **_kwargs: False,
+            )
+        self.assertEqual(inbound_state(self.db, self.account, "in-pending")["status"],
+                         "draft_pending")
+        mark_inbound_drafted(
+            self.db, self.account, "in-pending", "draft-pending",
+            provider_verifier=provider_ok,
+        )
+        self.assertEqual(inbound_state(self.db, self.account, "in-pending")["status"],
+                         "drafted")
 
     def test_general_events_require_evidence_verification(self):
         with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):

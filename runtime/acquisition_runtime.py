@@ -92,6 +92,16 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
     contact_status = record.get("contact_status")
     if contact_status is not None and (not isinstance(contact_status, str) or contact_status not in CONTACT_STATUSES):
         errors.append(f"{prefix}: invalid contact_status '{contact_status}'")
+    lifecycle_approval = record.get("lifecycle_approval")
+    if lifecycle_approval is not None:
+        if not isinstance(lifecycle_approval, dict):
+            errors.append(f"{prefix}: lifecycle_approval must be an object or null")
+        else:
+            for field in ("approved_by", "approved_at", "decision", "evidence_ref"):
+                if not isinstance(lifecycle_approval.get(field), str) or not lifecycle_approval[field].strip():
+                    errors.append(f"{prefix}: lifecycle_approval.{field} is required")
+            if not _is_iso_datetime(lifecycle_approval.get("approved_at")):
+                errors.append(f"{prefix}: lifecycle_approval.approved_at must be ISO-8601 with timezone")
     approval = record.get("contact_approval")
     if approval is not None:
         if not isinstance(approval, dict):

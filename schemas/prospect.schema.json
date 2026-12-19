@@ -103,7 +103,8 @@
     },
     "status": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Path-specific lifecycle state; see conditional enums below."
     },
     "contact_status": {
       "enum": [
@@ -166,6 +167,43 @@
     "updated_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "contact_approval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "approved_by",
+        "approved_at",
+        "campaign_id",
+        "channels"
+      ],
+      "properties": {
+        "approved_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "campaign_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "channels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Human approval bound to this campaign and explicit channels. Does not override suppression."
     }
   },
   "allOf": [
@@ -190,6 +228,28 @@
           },
           "workforce_fit": {
             "type": "null"
+          },
+          "status": {
+            "enum": [
+              "discovered",
+              "researched",
+              "enriched",
+              "verified",
+              "qualified",
+              "review_needed",
+              "rejected",
+              "reviewed",
+              "drafted",
+              "approved",
+              "contacted",
+              "sent",
+              "replied",
+              "suppressed",
+              "opted_out",
+              "opportunity",
+              "won",
+              "lost"
+            ]
           }
         }
       }
@@ -212,6 +272,29 @@
           },
           "customer_fit": {
             "type": "null"
+          },
+          "status": {
+            "enum": [
+              "discovered",
+              "researched",
+              "enriched",
+              "verified",
+              "qualified",
+              "review_needed",
+              "rejected",
+              "reviewed",
+              "drafted",
+              "approved",
+              "contacted",
+              "sent",
+              "replied",
+              "suppressed",
+              "opted_out",
+              "offered",
+              "hired",
+              "declined",
+              "withdrawn"
+            ]
           }
         }
       }

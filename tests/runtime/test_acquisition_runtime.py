@@ -45,6 +45,15 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(any("unsupported" in e and "lifecycle status" in e for e in errors))
         self.assertTrue(any("ISO-8601 datetime" in e for e in errors))
 
+    def test_lifecycle_statuses_are_scoped_to_customer_or_workforce(self):
+        workforce = record(target_type="workforce", entity_kind="person", customer_fit=None,
+                           workforce_fit={"skills": ["Python"]}, status="won")
+        self.assertTrue(any("workforce lifecycle status" in e
+                            for e in runtime.validate_record(workforce)))
+        customer = record(status="hired")
+        self.assertTrue(any("customer lifecycle status" in e
+                            for e in runtime.validate_record(customer)))
+
     def test_accepts_legacy_lead_lifecycle_stages(self):
         self.assertEqual(runtime.validate_record(record(status="enriched")), [])
 

@@ -89,7 +89,7 @@ def _db(path: str | Path) -> sqlite3.Connection:
       thread_id TEXT NOT NULL,
       campaign_id TEXT,
       prospect_id TEXT,
-      status TEXT NOT NULL CHECK(status IN ('received','drafted','ignored','failed')),
+      status TEXT NOT NULL CHECK(status IN ('received','draft_pending','drafted','ignored','failed')),
       draft_id TEXT,
       evidence_ref TEXT NOT NULL,
       updated_at TEXT NOT NULL,
@@ -464,6 +464,30 @@ def register_inbound(
         return False
 
 
+def record_inbound_draft_candidate(db_path: str | Path, account_id: str,
+                                   message_id: str, draft_id: str) -> None:
+    """Persist the returned draft ID before verification to prevent duplicate drafts."""
+    draft_id = _required_text(draft_id, "draft_id")
+    with _db(db_path) as db:
+        row = db.execute(
+            "SELECT status,draft_id FROM inbound_processing "
+            "WHERE account_id=? AND message_id=?", (account_id, message_id)
+        ).fetchone()
+        if not row:
+            raise ValueError("Inbound message must be registered before draft creation")
+        if row["status"] in {"draft_pending", "drafted"}:
+            if row["draft_id"] != draft_id:
+                raise ValueError("A different draft is already linked to this inbound message")
+            return
+        if row["status"] != "received":
+            raise ValueError("Inbound message is not in a draftable state")
+        db.execute(
+            "UPDATE inbound_processing SET status='draft_pending',draft_id=?,updated_at=? "
+            "WHERE account_id=? AND message_id=?",
+            (draft_id, _stamp(), account_id, message_id),
+        )
+
+
 def mark_inbound_drafted(db_path: str | Path, account_id: str,
                          message_id: str, draft_id: str, *,
                          provider_verifier: Callable[..., bool] | None = None) -> None:
@@ -472,7 +496,7 @@ def mark_inbound_drafted(db_path: str | Path, account_id: str,
                      account_id=account_id, message_id=message_id, draft_id=draft_id)
     with _db(db_path) as db:
         row = db.execute(
-            "SELECT campaign_id,prospect_id,status FROM inbound_processing "
+            "SELECT campaign_id,prospect_id,status,draft_id FROM inbound_processing "
             "WHERE account_id=? AND message_id=?", (account_id, message_id)
         ).fetchone()
         if not row:
@@ -481,12 +505,12 @@ def mark_inbound_drafted(db_path: str | Path, account_id: str,
             if row["draft_id"] != draft_id:
                 raise ValueError("A different draft is already linked to this inbound message")
             return
-        if row["status"] != "received":
-            raise ValueError("Inbound message is not in a draftable state")
+        if row["status"] != "draft_pending" or row["draft_id"] != draft_id:
+            raise ValueError("The exact Gmail draft must be recorded before verification")
         db.execute(
-            "UPDATE inbound_processing SET status='drafted',draft_id=?,updated_at=? "
+            "UPDATE inbound_processing SET status='drafted',updated_at=? "
             "WHERE account_id=? AND message_id=?",
-            (draft_id, _stamp(), account_id, message_id),
+            (_stamp(), account_id, message_id),
         )
         _event(db, account_id, row["campaign_id"] or "__unmatched__",
                row["prospect_id"] or "__unmatched__", "reply_draft_created",

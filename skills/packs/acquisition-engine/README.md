@@ -52,3 +52,18 @@ A plan-only response does not pass. A successful execution test requires real so
 Apify is frozen/disabled. No Apify API, MCP, Actors, tokens, paid runs, trials, subscriptions, or paid scraping substitutes in the current MVP. Use only tools already available, permitted public sources, official websites, and user-provided files. Do not bypass access controls or source limits.
 
 Research and drafting do not authorize contact. Sending messages, contacting candidates, publishing roles, or making commitments requires explicit approval for the specific campaign and channel. Respect opt-outs and applicable privacy/employment laws. Instagram prospecting must follow its dedicated workflow and may not infer paid-ad performance from organic posts.
+
+
+## Enforced controls and portability
+
+Every agent must use the shared Python controls module and one shared SQLite
+database for suppression and lifecycle events before it may create
+contact-ready output. See [Universal Agent Integration](../../../adapters/universal/AGENT-INTEGRATION.md)
+and [Runtime controls](../../../runtime/README.md). If a host cannot execute
+Python or share durable storage, it is supported for research/drafting only;
+it must not claim full enforcement or produce contact-ready lists.
+
+The package builder generates Codex and Claude Code native skill directories,
+a Manus archive, and a vendor-neutral universal ZIP. Other agent products use
+their documented import mechanism; compatibility is verified per host rather
+than assumed.

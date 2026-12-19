@@ -102,6 +102,11 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
                     errors.append(f"{prefix}: lifecycle_approval.{field} is required")
             if not _is_iso_datetime(lifecycle_approval.get("approved_at")):
                 errors.append(f"{prefix}: lifecycle_approval.approved_at must be ISO-8601 with timezone")
+            allowed_decisions = ({"approved", "rejected", "opportunity", "won", "lost"}
+                                 if target == "customer" else
+                                 {"approved", "rejected", "offered", "hired", "declined", "withdrawn"})
+            if lifecycle_approval.get("decision") not in allowed_decisions:
+                errors.append(f"{prefix}: lifecycle_approval decision is invalid for {target}")
     approval = record.get("contact_approval")
     if approval is not None:
         if not isinstance(approval, dict):

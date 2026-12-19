@@ -117,6 +117,7 @@ class AcquisitionControlTests(unittest.TestCase):
             save_record(self.db, item)
 
     def test_sqlite_blocks_direct_status_and_history_mutation(self):
+        add_suppression(self.db, self.record, "test opt-out")
         connection = sqlite3.connect(str(self.db))
         try:
             with self.assertRaisesRegex(sqlite3.IntegrityError, "status changes require a lifecycle event"):
@@ -127,7 +128,6 @@ class AcquisitionControlTests(unittest.TestCase):
                 connection.execute("UPDATE lifecycle_events SET reason='forged' WHERE record_id='customer-1'")
             with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
                 connection.execute("DELETE FROM lifecycle_events WHERE record_id='customer-1'")
-            add_suppression(self.db, self.record, "test opt-out")
             with self.assertRaisesRegex(sqlite3.IntegrityError, "suppression entries are immutable"):
                 connection.execute("DELETE FROM suppression")
             with self.assertRaisesRegex(sqlite3.IntegrityError, "new records must start"):

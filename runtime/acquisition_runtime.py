@@ -146,7 +146,19 @@ def deduplicate(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], li
     return kept, duplicates
 
 
-def export_csv(records: list[dict[str, Any]], path: Path) -> None:
+def export_csv(records: list[dict[str, Any]], path: Path, purpose: str = "contact",
+               channel: str | None = None, controls_db: Path | None = None) -> int:
+    """Export contact-ready rows by default; audit export must be explicitly requested."""
+    if purpose == "contact":
+        if not channel or controls_db is None:
+            raise ValueError("Contact export requires --channel and --controls-db; fail closed")
+        try:
+            from acquisition_controls import filter_contactable
+            records, blocked = filter_contactable(records, channel, controls_db)
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise ValueError(f"Contact export blocked: suppression controls unavailable: {exc}") from exc
+    elif purpose != "audit":
+        raise ValueError("purpose must be 'contact' or 'audit'")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
@@ -156,6 +168,7 @@ def export_csv(records: list[dict[str, Any]], path: Path) -> None:
             for field in ("customer_fit", "workforce_fit", "sources"):
                 row[field] = json.dumps(row[field], ensure_ascii=False, sort_keys=True) if row[field] is not None else ""
             writer.writerow(row)
+    return len(records)
 
 
 def funnel_report(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -183,6 +196,10 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("input", type=Path, help="JSON file containing records")
         if name == "export-csv":
             p.add_argument("output", type=Path, help="CSV output path")
+            p.add_argument("--purpose", choices=("contact", "audit"), default="contact",
+                           help="contact is fail-closed; audit explicitly retains all validated records")
+            p.add_argument("--channel", help="Approved contact channel, e.g. email or phone")
+            p.add_argument("--controls-db", type=Path, help="Shared SQLite suppression/lifecycle database")
         elif name == "dedupe":
             p.add_argument("output", type=Path, help="JSON output path")
             p.add_argument("--duplicates", type=Path, help="Optional duplicate-review JSON path")
@@ -199,8 +216,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             print(json.dumps({"status": "VALID", "records": len(records)}, indent=2))
         elif args.command == "export-csv":
-            export_csv(records, args.output)
-            print(json.dumps({"status": "EXPORTED", "records": len(records), "path": str(args.output)}))
+            exported = export_csv(records, args.output, args.purpose, args.channel, args.controls_db)
+            print(json.dumps({"status": "EXPORTED", "purpose": args.purpose,
+                              "records": exported, "path": str(args.output)}))
         elif args.command == "dedupe":
             unique, duplicates = deduplicate(records)
             args.output.parent.mkdir(parents=True, exist_ok=True)

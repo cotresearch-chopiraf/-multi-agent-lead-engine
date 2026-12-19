@@ -33,7 +33,7 @@ class NativeSkillPackageTests(unittest.TestCase):
     with self.subTest(skill=name,old=old,new=new):
      self.assertIn(old,source,f"Stale rewrite source; update/remove mapping: {old}")
      self.assertIn(new,generated,f"Rewrite did not produce expected destination: {new}")
-     self.assertNotIn(old,generated,f"Rewrite silently failed: {old}")
+     self.assertGreaterEqual(generated.count(new),source.count(new)+source.count(old),f"Rewrite silently failed: {old}")
  def test_declared_references_exist_and_match_canonical_bytes(self):
   for root in NATIVE_ROOTS:
    for name,dependencies in builder.DEPENDENCIES.items():

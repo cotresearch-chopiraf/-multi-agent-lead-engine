@@ -53,6 +53,7 @@ Default to research, qualification, and draft preparation. Do not send emails/DM
 ## 8. Validate, persist, and export
 
 - Apply lifecycle changes only through `transition_status`; preserve its append-only event history. Never overwrite status directly.
+- Record evidence of an already user-approved external contact through `record_contact_event`; it is an audit function only and never sends messages.
 - Record opt-outs and suppression through `suppress_record`; suppression is global, terminal, and cannot be cleared by editing the prospect row.
 - Customer and workforce status vocabularies are separate. Customer-only commercial outcomes must never be assigned to workforce candidates; workforce outcomes such as hired/declined/withdrawn must never be assigned to customers.
 - Contact-purpose exports are fail-closed and require a channel plus the shared controls database. Use audit-purpose exports only for internal review; never repurpose them as contact lists.

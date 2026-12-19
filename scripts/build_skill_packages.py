@@ -53,6 +53,7 @@ DEPENDENCIES={
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
   ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("skills/packs/acquisition-engine/OPERATIONAL-READINESS.md","references/OPERATIONAL-READINESS.md"),
   ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
  "acquisition-records":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
@@ -95,6 +96,7 @@ REWRITES={
   ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
  "acquisition-outreach":(
   ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../OPERATIONAL-READINESS.md","references/OPERATIONAL-READINESS.md"),
   ("../../../../runtime/outreach_policy.py","references/runtime/outreach_policy.py"),
   ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
  "acquisition-records":(

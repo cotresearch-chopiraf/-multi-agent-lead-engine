@@ -239,6 +239,12 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "record_is_suppressed_or_opted_out"
     if not channel or not isinstance(channel, str):
         return "channel_not_specified"
+    try:
+        from acquisition_runtime import validate_record
+        if validate_record(record):
+            return "record_validation_failed"
+    except (ImportError, OSError):
+        return "record_validator_unavailable"
     # Agent-supplied text cannot establish human consent. A trusted host-side
     # verifier is deliberately required before any contact can be recorded.
     return "trusted_human_approval_verifier_unavailable"

@@ -305,7 +305,7 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
     if new_status in {"contacted", "sent"}:
         raise ValueError("Contact states require the separate contact approval gate")
     decision_states = {"approved", "rejected", "opportunity", "won", "lost",
-                       "offered", "hired", "declined", "withdrawn", "interviewing"}
+                       "offered", "hired", "declined", "withdrawn"}
     if new_status in decision_states:
         raise ValueError("Trusted human lifecycle approval verifier is unavailable; decision transition blocked")
         decision = record.get("lifecycle_approval")

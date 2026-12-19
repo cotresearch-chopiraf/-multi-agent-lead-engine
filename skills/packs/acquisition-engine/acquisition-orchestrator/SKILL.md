@@ -36,8 +36,9 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 7. **Normalize:** create one record per distinct organization/person; deduplicate conservatively and retain provenance.
 8. **Qualify:** load only the target-specific rubric. Assess each explicit criterion; unsupported values remain unknown. No numeric score without approved weights/thresholds.
 9. **Review:** flag identity ambiguity, conflicting evidence, sensitive-data risk, weak source coverage, and borderline fit.
-10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled by default and requires separate explicit campaign-specific approval.
-11. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
+10. **Prepare engagement:** prepare and export contact lists independently of sending. For a campaign explicitly enabled by its owner, the host may automatically send first-touch messages only after checking the owner's deployment/account-specific limit and the real runtime pause/suppression gates. Never hardcode a universal cap or assume a default. Incoming replies are analyzed and saved as drafts; never auto-send replies. Continue follow-up drafts after the user sends. Negotiate only within owner-configured commercial boundaries; escalate anything outside them without commitment.
+11. **Monitor inbox:** if Gmail and a verified scheduler are connected, process new inbound messages at the owner-configured cadence (currently requested hourly), deduplicate by provider message/thread identifiers, prepare contextual drafts, log events, and notify the user. Do not claim an hourly job exists until installed and verified.
+12. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
 12. **Report:** provide counts by lifecycle stage, source manifest, records, evidence gaps, actions completed, actions not taken, and next useful step.
 
 ## Specialist routing
@@ -68,7 +69,10 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 - Apify and paid scraping APIs are disabled for this MVP.
 - No CAPTCHA, access-control, login-wall, paywall, source-term, or rate-limit bypass.
 - No invented facts, contacts, evidence, records, or guaranteed volume.
-- No sending, publishing, spending, or consequential actions without explicit approval.
+- First-touch automatic sending is permitted only when explicitly enabled by the owner and enforced by the configured account/deployment limit, shared sender counter, suppression checks, and real pause control.
+- Never hardcode a universal send cap or assume one; if the owner's setting is absent or unenforceable, do not send.
+- Replies are draft-only; negotiation must stay within explicit owner-configured boundaries.
+- A skill-level pause instruction is not sufficient: require a verified runtime/host kill switch.
 - Keep workspaces, campaigns, target types, source histories, and contact status isolated.
 
 ## Completion report
@@ -89,7 +93,8 @@ State separately:
 - [ ] Every material claim has provenance or is marked unknown.
 - [ ] Customer and workforce criteria remain separate.
 - [ ] No paid provider or unavailable tool assumed.
-- [ ] External contact remains behind explicit approval.
+- [ ] Sending policy, owner-configured cap, shared account counter, and pause control are verified before first-touch automation.
+- [ ] Replies remain drafts and are never sent automatically.
 - [ ] Reported counts are traceable to records.
 
 

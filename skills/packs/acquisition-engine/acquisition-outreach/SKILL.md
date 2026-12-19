@@ -1,7 +1,7 @@
 ---
 name: acquisition-outreach
-description: Draft evidence-based outreach for customer prospects or workforce candidates while keeping sending disabled by default.
-version: 1.0.0
+description: Prepare and manage evidence-based first-touch outreach, reply drafts, follow-ups, and bounded negotiations for customer prospects or workforce candidates.
+version: 1.1.0
 mode: portable
 ---
 
@@ -13,45 +13,96 @@ mode: portable
 - [Research and Data Governance](../RESEARCH-AND-DATA-GOVERNANCE.md)
 
 ## Purpose
-Prepare relevant, truthful outreach drafts for the selected target type. This skill drafts; it does not send.
+
+Prepare truthful outreach and, when the owner has explicitly enabled it and the
+host provides verified enforcement, send first-touch messages automatically.
+Incoming replies remain draft-only for human review and sending.
 
 ## Inputs
-- Qualified customer or workforce record.
+
+- Qualified customer or workforce record and source evidence.
 - Confirmed offer or role proposition.
 - Approved sender identity, channel, language, and tone.
-- Campaign policy, suppression status, and source evidence.
+- Project/campaign policy, suppression status, and contact permissions.
+- Owner-configured sending-account limit and measurement window.
+- Verified shared send counter, suppression gate, and global/project/prospect pause control.
+- For negotiation: explicit commercial boundaries and escalation conditions.
 
 ## Workflow
-1. Confirm target type and eligibility for contact.
-2. Check suppression, opt-out, prior negative response, and campaign-specific contact rules.
-3. Select one relevant, recent evidence point.
-4. For customers, connect the evidence to a truthful offer and clear CTA.
-5. For candidates, describe the real role/opportunity, material conditions, and next step without exaggeration.
-6. Draft concise, respectful communication and cite the evidence used.
-7. Flag uncertain personalization and route the draft for human review.
 
-## Output
-Draft message, target type, channel, evidence used, review flags, and approval status.
+1. Confirm target type, campaign scope, and recipient eligibility.
+2. Check global suppression, opt-outs, prior negative responses, and applicable contact rules.
+3. Select a relevant, recent evidence point and draft a truthful first-touch message.
+4. Prepare, clean, classify, score, update, and export contact lists as requested. **List creation/export must never trigger sending.**
+5. Before an automatic first-touch send, read the owner's configured limit for this deployment/account. Do not supply a default or hardcoded fallback. If no setting exists, or the shared account counter and runtime enforcement cannot be verified, block sending and ask the owner to configure/repair them.
+6. Immediately before sending, re-check the pause state, recipient suppression, duplicate-send state, campaign authorization, and remaining allowance in the authoritative shared account counter. Count only confirmed outbound sends; drafts, exports, and inbound messages are not sends. Reconcile uncertain provider outcomes before retrying.
+7. Send only first-touch messages within the enabled campaign scope. Stop on provider restrictions, authentication failures, unusual bounces/complaints, or other deliverability warnings.
+8. Monitor incoming replies only when the Gmail/host connector and scheduler are actually connected. Read the full relevant thread context, match the correct prospect/project, classify intent, and prepare a response as a draft. Never auto-send replies.
+9. After the user manually sends a reply, continue monitoring and prepare subsequent follow-up drafts. Do not represent a draft as sent.
+10. Negotiate only within owner-configured commercial boundaries. Escalate requests, discounts, commitments, or terms outside those boundaries to the owner without accepting or promising them.
+11. Respect global, project/campaign, and individual-prospect pause commands. Resume only after an explicit owner command and a verified runtime state change.
+
+## Inbox monitoring cadence
+
+The requested operating cadence is hourly. This is a scheduling requirement,
+not a claim that a job is already running. Install and verify a real recurring
+job before reporting active monitoring. Process provider message/thread IDs
+idempotently so retries cannot create duplicate drafts or duplicate events.
+On failures, preserve pending work and report the exact connector/scheduler
+failure.
+
+## Owner-configured sending limits
+
+There is **no universal daily message number in this skill or its generated
+packages**. Each deployment owner chooses the limit and measurement window
+for the sending account they control. Do not hardcode example limits, recommend
+a fixed default, silently increase the setting, or let a campaign override
+the account-level limit. Where multiple agents share an account, they must
+share one authoritative counter and enforcement gate. If the setting is absent,
+unavailable, or cannot be enforced across all relevant senders, automatic
+sending is blocked until corrected. Provider terms, legal requirements, and
+provider-imposed limits remain binding independently of the owner's setting.
+
+## Pause and resume controls
+
+Natural-language owner commands should map to real controls, including:
+- pause sending across all projects and agents using the account;
+- pause one project/campaign;
+- stop follow-up for one prospect;
+- pause campaigns while leaving inbox review and draft preparation available;
+- resume sending after explicit owner instruction.
+
+A prompt, skill instruction, or agent promise is not an enforcement mechanism.
+The host/runtime must check pause state at the actual send boundary. If it
+cannot, do not send.
+
+## Event evidence
+
+Record distinct, evidence-backed events for prospect qualification, draft
+creation, confirmed first-touch send, inbound message receipt, reply analysis,
+reply-draft creation, user-sent reply (only when confirmed by the provider),
+follow-up, negotiation, offer, acceptance/rejection, and deal closure. Keep
+drafted and sent states separate. Never fabricate an event or record a send
+without provider evidence. Event logging does not itself authorize sending.
 
 ## Guardrails
-- Sending is disabled by default.
-- Never claim a relationship or qualification that is not established.
+
+- Never invent a relationship, qualification, source fact, or contact detail.
 - Do not misrepresent pay, benefits, role, work arrangement, company, or hiring status.
 - Do not pressure or repeatedly contact people who decline.
-- Respect opt-outs and applicable marketing, privacy, and employment rules.
+- Respect opt-outs, suppression, applicable marketing/privacy/employment law,
+  provider policies, and account restrictions.
+- Do not bypass authentication, CAPTCHA, access controls, rate limits, or
+  provider-imposed restrictions.
 
 ## Acceptance checks
-- [ ] Draft matches the correct target type.
-- [ ] Material claims are supported.
-- [ ] Suppression and prior response state are checked.
-- [ ] No message is sent without explicit campaign-specific approval.
 
-
-## Mandatory enforcement gate
-
-Do not hand a recipient to a contact-ready queue unless the shared
-the shared controls module gate returns no block reason for that exact channel.
-The gate requires explicit human approval tied to the current campaign and
-channel, checks durable global suppression, and fails closed when the shared
-store is unavailable. A record marked opted_out/suppressed is never eligible.
-This is separate from the user's approval to send a specific campaign.
+- [ ] Contact list preparation/export is independent from sending.
+- [ ] No universal send cap or hardcoded fallback exists in the skill/package.
+- [ ] Owner-configured account limit and shared counter are checked before each send.
+- [ ] Global/project/prospect pause controls are verified at send time.
+- [ ] First-touch sending is limited to explicitly enabled campaigns.
+- [ ] Replies are analyzed and saved as drafts, never auto-sent.
+- [ ] Drafts and confirmed sends have distinct evidence-backed events.
+- [ ] Hourly inbox monitoring is reported active only after a real schedule is verified.
+- [ ] Negotiation stays within explicit owner-configured boundaries.

@@ -102,6 +102,7 @@ class NativeSkillPackageTests(unittest.TestCase):
     with self.subTest(root=root,skill=name):
      self.assertTrue((runtime_dir/"acquisition_controls.py").is_file())
      self.assertTrue((runtime_dir/"acquisition_runtime.py").is_file())
+     self.assertTrue((runtime_dir/"outreach_policy.py").is_file())
 
  def test_universal_package_contains_canonical_and_legacy_payload(self):
   import tempfile
@@ -112,6 +113,7 @@ class NativeSkillPackageTests(unittest.TestCase):
    self.assertIn("adapters/muse/MUSE-ACQUISITION-PLAYBOOK.md",names)
    self.assertIn("runtime/acquisition_controls.py",names)
    self.assertIn("runtime/acquisition_runtime.py",names)
+   self.assertIn("runtime/outreach_policy.py",names)
    self.assertIn("schemas/prospect.schema.json",names)
    self.assertIn("skills/packs/lead-generation/lead-discovery/SKILL.md",names)
    for name in builder.SKILLS.values():
@@ -126,6 +128,7 @@ class NativeSkillPackageTests(unittest.TestCase):
     self.assertIn(root+"/acquisition-engine/SKILL.md",names)
     self.assertIn(root+"/acquisition-engine/references/runtime/acquisition_controls.py",names)
     self.assertIn(root+"/acquisition-engine/references/runtime/acquisition_runtime.py",names)
+    self.assertIn(root+"/acquisition-engine/references/runtime/outreach_policy.py",names)
 
  def test_manus_archive_contains_complete_declared_payload(self):
   import tempfile

@@ -245,6 +245,13 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
             return "record_validation_failed"
     except (ImportError, OSError):
         return "record_validator_unavailable"
+    if not Path(db_path).is_file():
+        return "suppression_store_unavailable"
+    try:
+        if suppression_matches(db_path, record):
+            return "suppression_match_or_identity_unverifiable"
+    except (OSError, sqlite3.Error):
+        return "suppression_store_unavailable"
     # Agent-supplied text cannot establish human consent. A trusted host-side
     # verifier is deliberately required before any contact can be recorded.
     return "trusted_human_approval_verifier_unavailable"

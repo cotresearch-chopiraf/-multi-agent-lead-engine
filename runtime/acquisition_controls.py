@@ -160,7 +160,7 @@ def save_record(db_path: str | Path, record: dict) -> None:
             if prior.get("contact_status") != record.get("contact_status"):
                 raise ValueError("Direct contact_status edits are blocked; use control APIs")
         else:
-            allowed_initial = {"discovered"} if record["target_type"] == "customer" else {"discovered", "applied"}
+            allowed_initial = {"discovered"}
             if record["status"] not in allowed_initial:
                 raise ValueError("New records must start in an initial state; lifecycle transitions require the lifecycle API")
         if existing is None and record["status"] in BLOCKING_STATES:

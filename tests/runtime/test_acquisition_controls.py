@@ -107,11 +107,11 @@ class AcquisitionControlTests(unittest.TestCase):
 
     def test_missing_store_fails_closed(self):
         missing = Path(self.temp.name) / "missing.sqlite3"
-        self.assertEqual(contact_block_reason(self.record, "email", missing),
+        self.assertEqual(contact_block_reason(self.record, "email", missing, owner_verifier=owner_ok),
                          "suppression_store_unavailable")
 
     def test_explicit_approval_fields_do_not_replace_trusted_owner_verifier(self):
-        self.assertEqual(contact_block_reason(self.record, "email", self.db, owner_verifier=owner_ok),
+        self.assertEqual(contact_block_reason(self.record, "email", self.db),
                          "trusted_owner_verifier_unavailable")
         self.assertIsNone(contact_block_reason(
             self.record, "email", self.db, owner_verifier=owner_ok

@@ -5,6 +5,7 @@ on:
     branches:
       - feat/unified-customer-workforce-acquisition
       - fix/p0p1-suppression-lifecycle-portability
+      - feat/runtime-outreach-controls
   pull_request:
     branches:
       - main

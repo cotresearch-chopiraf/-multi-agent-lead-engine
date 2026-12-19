@@ -226,10 +226,10 @@ def pause_reason(db: sqlite3.Connection, account_id: str,
 
 def _suppressed(db_path: str | Path, record: dict) -> bool:
     try:
-        from .acquisition_controls import suppression_matches
+        from .acquisition_controls import suppression_matches, normalize_email
     except ImportError:
         try:
-            from acquisition_controls import suppression_matches
+            from acquisition_controls import suppression_matches, normalize_email
         except ImportError as exc:
             raise RuntimeError("Suppression control is unavailable; sending blocked") from exc
     if not Path(db_path).is_file() or suppression_matches(db_path, record):
@@ -299,9 +299,9 @@ def reserve_first_touch(
             """SELECT 1 FROM outbound_recipients r
                JOIN outbound_attempts a
                  ON a.account_id=r.account_id AND a.message_key=r.message_key
-               WHERE r.account_id=? AND lower(r.recipient_email)=lower(?)
+               WHERE r.account_id=? AND r.recipient_email=?
                  AND a.status IN ('reserved','sent') LIMIT 1""",
-            (account_id, record["business_email"].strip()),
+            (account_id, normalize_email(record["business_email"])),
         ).fetchone()
         if already_contacted:
             raise PermissionError("This recipient already has a reserved or confirmed outbound message on this account")
@@ -338,11 +338,11 @@ def reserve_first_touch(
                (account_id,message_key,campaign_id,prospect_id,agent_id,recipient_email,status,created_at)
                VALUES (?,?,?,?,?,?,'reserved',?)""",
             (account_id, message_key, campaign_id, prospect_id, agent_id,
-             record["business_email"].strip().lower(), _stamp(instant)),
+             normalize_email(record["business_email"]), _stamp(instant)),
         )
         db.execute(
             "INSERT INTO outbound_recipients VALUES (?,?,?)",
-            (account_id, message_key, record["business_email"].strip().lower()),
+            (account_id, message_key, normalize_email(record["business_email"])),
         )
         return {"account_id": account_id, "message_key": message_key,
                 "campaign_id": campaign_id, "prospect_id": prospect_id,
@@ -421,11 +421,11 @@ def record_external_sent(
     key = "provider:" + provider_message_id
     recipients = set()
     if recipient_email is not None:
-        recipients.add(_required_text(recipient_email, "recipient_email").lower())
+        recipients.add(normalize_email(_required_text(recipient_email, "recipient_email")))
     if recipient_emails is not None:
         if not isinstance(recipient_emails, list):
             raise ValueError("recipient_emails must be a list")
-        recipients.update(_required_text(item, "recipient_email").lower()
+        recipients.update(normalize_email(_required_text(item, "recipient_email"))
                           for item in recipient_emails)
     with _db(db_path) as db:
         db.execute(

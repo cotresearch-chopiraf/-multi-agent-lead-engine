@@ -33,6 +33,58 @@ python -m unittest discover -s tests/runtime -v
 - A local event-history store is provided; a full persistent CRM, automated discovery, and host-specific compatibility remain separate capabilities and must be tested in the host environment.
 
 
+## Owner-configured outreach controls
+
+`outreach_policy.py` adds the shared account-level enforcement layer for
+first-touch email automation, pauses, inbox idempotency, and evidence-backed
+events. It defines **no message limit and no measurement-window default**.
+The owner must configure both for each sending account before automation can
+reserve a send. Every agent/project using the same mailbox must use the same
+SQLite database and account identifier.
+
+The host must supply trusted callbacks for owner authorization and provider
+evidence verification. Agent-authored approval fields or a self-declared
+boolean are not trusted authorization. If the host cannot protect these
+callbacks from agent control, do not enable automatic sending.
+
+The send sequence is:
+1. Owner configures the account limit and rolling measurement window with
+   `configure_account_limit`, and explicitly enables a campaign with
+   `set_campaign_enabled`.
+2. Before each reservation, the host reconciles the mailbox's Sent folder for
+   the full configured rolling window, imports externally sent messages with
+   `record_external_sent`, and provides verifiable evidence that reconciliation
+   was complete.
+3. `reserve_first_touch` checks owner authorization, campaign enablement,
+   account/campaign/prospect pauses, recipient approval state, global
+   suppression, deduplication, Sent-folder reconciliation, and the shared
+   rolling-window counter in one serialized reservation.
+4. The host sends only the first-touch email through its authenticated provider
+   integration. It calls `confirm_sent` only after the provider confirms the
+   sent message ID and the trusted verifier validates it. A timeout or
+   ambiguous result keeps the reservation occupied until reconciled; release a
+   slot with `fail_send` only after a definitive provider failure.
+5. `set_pause` supports account-wide, campaign, and individual-prospect
+   pauses. The host must map owner commands to these controls and enforce the
+   state at the actual send boundary.
+
+For inbound processing, verify the Gmail message before
+`register_inbound`. Use the message/thread IDs as idempotency keys, read the
+relevant thread, create a Gmail draft, then call `mark_inbound_drafted` only
+after verifying that the draft exists. Duplicate inbound IDs do not create
+duplicate work. Replies are never sent automatically.
+
+`record_outreach_event` requires a trusted evidence verifier. Draft creation,
+confirmed sends, inbound receipt, user-sent replies, negotiation, offers, and
+deal outcomes remain separate event types. Never infer a sent event from a
+draft or from a tool timeout.
+
+This is a runtime enforcement library, not a Gmail transport or scheduler.
+The repository still needs a host adapter that securely exposes the callbacks,
+Gmail operations, and pause commands. Until that adapter is installed and
+tested in the target agent, no automatic send or hourly inbox-monitoring job
+may be described as active.
+
 ## Enforced suppression and lifecycle controls
 
 The shared controls module is mandatory for every

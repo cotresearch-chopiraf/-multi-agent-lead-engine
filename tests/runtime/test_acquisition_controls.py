@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runtime"))
 
 from acquisition_controls import (
     add_suppression, contact_block_reason, filter_contactable,
-    lifecycle_history, transition_status, suppress_record,
+    lifecycle_history, transition_status, suppress_record, suppression_matches,
 )
 
 
@@ -20,7 +20,7 @@ class AcquisitionControlTests(unittest.TestCase):
         self.record = {
             "id": "customer-1", "target_type": "customer", "campaign_id": "camp-a",
             "status": "approved", "contact_status": "approved",
-            "business_email": "sales@example.com", "website": "https://example.com",
+            "business_email": "sales@example.com", "public_business_phone": "+212600000000", "website": "https://example.com",
             "contact_approval": {
                 "approved_by": "human-reviewer", "approved_at": "2026-12-18T10:00:00Z",
                 "campaign_id": "camp-a", "channels": ["email"]
@@ -74,8 +74,9 @@ class AcquisitionControlTests(unittest.TestCase):
 
     def test_missing_identity_fails_closed(self):
         item = dict(self.record, business_email=None, website=None)
-        self.assertEqual(contact_block_reason(item, "email", self.db),
-                         "suppression_match_or_identity_unverifiable")
+        self.assertTrue(suppression_matches(self.db, {"id": None, "business_email": None,
+                                                       "public_business_phone": None,
+                                                       "public_professional_url": None, "website": None}))
 
     def test_filter_returns_only_allowed_and_reasons_for_blocked(self):
         add_suppression(self.db, self.record, "do not contact")

@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runtime"))
 
 from acquisition_controls import (
     add_suppression, contact_block_reason, filter_contactable,
-    lifecycle_history, transition_status, suppress_record, suppression_matches,
+    lifecycle_history, transition_status, suppress_record, suppression_matches, record_contact_event,
 )
 
 
@@ -48,6 +48,18 @@ class AcquisitionControlTests(unittest.TestCase):
         item = dict(self.record, business_email=None)
         self.assertEqual(contact_block_reason(item, "email", self.db),
                          "approved_channel_endpoint_missing_or_unsupported")
+
+    def test_contact_event_requires_gate_and_only_records_no_sending(self):
+        updated = record_contact_event(self.db, self.record, "contacted", "email",
+                                       "operator", "approved message sent manually", "mail-123")
+        self.assertEqual(updated["status"], "contacted")
+        self.assertEqual(lifecycle_history(self.db, "customer-1")[-1]["to_status"], "contacted")
+
+    def test_suppressed_contact_event_is_rejected(self):
+        add_suppression(self.db, self.record, "unsubscribe")
+        with self.assertRaisesRegex(ValueError, "Contact blocked"):
+            record_contact_event(self.db, self.record, "contacted", "email",
+                                 "operator", "attempt", "mail-124")
 
     def test_campaign_mismatch_blocks(self):
         item = dict(self.record, contact_approval=dict(self.record["contact_approval"], campaign_id="other"))

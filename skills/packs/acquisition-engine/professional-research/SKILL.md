@@ -1,5 +1,5 @@
 ---
-name: professional-research
+name: acquisition-professional-research
 description: Enrich a workforce candidate record with verified, public, job-relevant professional evidence.
 version: 1.0.0
 mode: portable

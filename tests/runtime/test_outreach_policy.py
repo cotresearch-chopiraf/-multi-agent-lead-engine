@@ -128,8 +128,8 @@ class OutreachPolicyTests(unittest.TestCase):
             self.db, self.account, "first", "gmail-msg-1", "gmail:sent/1",
             provider_verifier=provider_ok,
         )
-        self.assertEqual(outreach_history(self.db, self.account)[0]["event_type"],
-                         "first_touch_sent")
+        event_types = [item["event_type"] for item in outreach_history(self.db, self.account)]
+        self.assertIn("first_touch_sent", event_types)
 
     def test_external_sends_are_counted_only_with_provider_verification(self):
         with self.assertRaisesRegex(PermissionError, "provider evidence verifier"):

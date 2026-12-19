@@ -243,6 +243,14 @@ def reserve_first_touch(
         raise ValueError("record identity does not match prospect_id")
     if record.get("campaign_id") != campaign_id:
         raise ValueError("record campaign does not match campaign_id")
+    if record.get("target_type") not in {"customer", "workforce"}:
+        raise ValueError("record target_type is invalid")
+    if record.get("status") not in {"approved", "contacted"}:
+        raise PermissionError("Prospect is not in an owner-approved contact stage")
+    if record.get("contact_status") not in {"approved", "contacted"}:
+        raise PermissionError("Prospect contact status is not approved")
+    if not isinstance(record.get("business_email"), str) or not record["business_email"].strip():
+        raise ValueError("A verified email endpoint is required")
     if channel != "email":
         raise ValueError("This first-touch sender currently supports email only")
     _verify_owner(owner_verifier, "send_first_touch", account_id=account_id,

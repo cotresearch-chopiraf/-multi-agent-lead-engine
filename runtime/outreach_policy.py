@@ -63,6 +63,7 @@ def _db(path: str | Path) -> sqlite3.Connection:
       campaign_id TEXT NOT NULL,
       prospect_id TEXT NOT NULL,
       agent_id TEXT NOT NULL,
+      recipient_email TEXT,
       status TEXT NOT NULL CHECK(status IN ('reserved','sent','failed')),
       created_at TEXT NOT NULL,
       sent_at TEXT,
@@ -95,7 +96,10 @@ def _db(path: str | Path) -> sqlite3.Connection:
       updated_at TEXT NOT NULL,
       PRIMARY KEY(account_id,message_id)
     );
-    """ )
+    """)
+    outbound_columns = {row[1] for row in db.execute("PRAGMA table_info(outbound_attempts)")}
+    if "recipient_email" not in outbound_columns:
+        db.execute("ALTER TABLE outbound_attempts ADD COLUMN recipient_email TEXT")
     return db
 
 
@@ -281,6 +285,14 @@ def reserve_first_touch(
         blocked = pause_reason(db, account_id, campaign_id, prospect_id)
         if blocked:
             raise PermissionError(blocked)
+        already_contacted = db.execute(
+            """SELECT 1 FROM outbound_attempts
+               WHERE account_id=? AND lower(recipient_email)=lower(?)
+                 AND status IN ('reserved','sent') LIMIT 1""",
+            (account_id, record["business_email"].strip()),
+        ).fetchone()
+        if already_contacted:
+            raise PermissionError("This recipient already has a reserved or confirmed outbound message on this account")
         policy = db.execute(
             "SELECT message_limit,window_seconds FROM outreach_account_settings WHERE account_id=?",
             (account_id,),
@@ -311,9 +323,10 @@ def reserve_first_touch(
             raise PermissionError("Owner-configured rolling sending limit reached")
         db.execute(
             """INSERT INTO outbound_attempts
-               (account_id,message_key,campaign_id,prospect_id,agent_id,status,created_at)
-               VALUES (?,?,?,?,?,'reserved',?)""",
-            (account_id, message_key, campaign_id, prospect_id, agent_id, _stamp(instant)),
+               (account_id,message_key,campaign_id,prospect_id,agent_id,recipient_email,status,created_at)
+               VALUES (?,?,?,?,?,?,'reserved',?)""",
+            (account_id, message_key, campaign_id, prospect_id, agent_id,
+             record["business_email"].strip().lower(), _stamp(instant)),
         )
         return {"account_id": account_id, "message_key": message_key,
                 "campaign_id": campaign_id, "prospect_id": prospect_id,
@@ -389,13 +402,15 @@ def record_external_sent(
     if occurred_at.tzinfo is None:
         raise ValueError("occurred_at must be timezone-aware")
     key = "provider:" + provider_message_id
+    if recipient_email is not None:
+        recipient_email = _required_text(recipient_email, "recipient_email").lower()
     with _db(db_path) as db:
         db.execute(
             """INSERT OR IGNORE INTO outbound_attempts
-               (account_id,message_key,campaign_id,prospect_id,agent_id,status,
+               (account_id,message_key,campaign_id,prospect_id,agent_id,recipient_email,status,
                 created_at,sent_at,provider_message_id,evidence_ref)
-               VALUES (?,?,'__external__','__external__','provider_sync','sent',?,?,?,?)""",
-            (account_id, key, _stamp(occurred_at), _stamp(occurred_at),
+               VALUES (?,?,'__external__','__external__','provider_sync',?,'sent',?,?,?,?)""",
+            (account_id, key, recipient_email, _stamp(occurred_at), _stamp(occurred_at),
              provider_message_id, evidence_ref),
         )
 

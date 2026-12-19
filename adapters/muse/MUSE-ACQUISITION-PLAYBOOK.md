@@ -102,9 +102,9 @@ sending. Exporting a list must never start a campaign or send a message.
 The owner chooses the sending limit and measurement window for each sending
 account. There is no universal number, fixed default, or hardcoded cap in the
 skills. All agents and projects using the same mailbox must share one account
-counter and one SQLite database. Before every first-touch send, reconcile the
-mailbox's Sent folder for the complete configured rolling window, including
-messages sent manually or by other agents. If the account-wide Sent history
+counter and one SQLite database. Before every first-touch send, use the bundled Gmail orchestration helper to
+reconcile the mailbox's Sent folder for the complete configured rolling window,
+including messages sent manually or by other agents. If the account-wide Sent history
 cannot be reconciled, block automatic sending rather than claiming the limit
 is enforced.
 

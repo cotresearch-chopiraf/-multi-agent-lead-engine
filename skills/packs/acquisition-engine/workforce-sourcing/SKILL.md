@@ -1,5 +1,5 @@
 ---
-name: workforce-sourcing
+name: acquisition-workforce-sourcing
 description: Find professional candidates for a defined role using permitted public professional sources and job-related criteria.
 version: 1.0.0
 mode: portable

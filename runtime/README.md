@@ -1,6 +1,6 @@
 # Acquisition Runtime (local, dependency-free)
 
-The runtime is a deterministic layer for records produced by the host agent. It does **not** perform web search, scrape sites, send messages, or act as a remote CRM. The host agent remains responsible for discovery and evidence collection; this CLI validates and packages those results.
+The core CLI is a deterministic layer for records produced by the host agent. It does not perform web search, scrape sites, or act as a remote CRM. The separate Gmail orchestration helper can invoke a host-supplied authenticated sender only after runtime gates pass; it does not hold credentials or connect to Gmail on its own.
 
 ## Requirements
 

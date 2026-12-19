@@ -34,10 +34,33 @@ DEPENDENCIES={
   ("skills/packs/lead-generation/google-maps-prospecting/SKILL.md","references/lead-generation/google-maps-prospecting/SKILL.md"),
   ("schemas/lead.schema.json","references/lead-generation/lead-discovery/schemas/lead.schema.json"),
   ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
+ "acquisition-workforce-sourcing":(
+  ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+ "acquisition-professional-research":(
+  ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+ "acquisition-target-qualification":(
+  ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+ "acquisition-outreach":(
+  ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
  "acquisition-records":(
+  ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
   ("schemas/prospect.schema.json","references/prospect.schema.json"),
   ("runtime/README.md","references/runtime/README.md")),
- "acquisition-analytics":(("runtime/README.md","references/runtime/README.md"),),
+ "acquisition-analytics":(
+  ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("runtime/README.md","references/runtime/README.md")),
 }
 # Exact substitutions only; never infer a path.
 REWRITES={
@@ -56,7 +79,25 @@ REWRITES={
   ("../../lead-generation/company-research/SKILL.md","references/lead-generation/company-research/SKILL.md"),
   ("../../lead-generation/google-maps-prospecting/SKILL.md","references/lead-generation/google-maps-prospecting/SKILL.md"),
   ("INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
- "acquisition-records":(("../../../../schemas/prospect.schema.json","references/prospect.schema.json"),),
+ "acquisition-workforce-sourcing":(
+  ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
+ "acquisition-professional-research":(
+  ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
+ "acquisition-target-qualification":(
+  ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
+ "acquisition-outreach":(
+  ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
+ "acquisition-records":(
+  ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
+  ("../../../../schemas/prospect.schema.json","references/prospect.schema.json")),
+ "acquisition-analytics":(
+  ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
  "acquisition-analytics":(),
 }
 PACK_EXCLUSIONS={

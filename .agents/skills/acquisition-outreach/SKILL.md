@@ -7,6 +7,11 @@ mode: portable
 
 # Acquisition Outreach
 
+## Required reading
+
+- [Execution Contract](references/EXECUTION-CONTRACT.md)
+- [Research and Data Governance](references/RESEARCH-AND-DATA-GOVERNANCE.md)
+
 ## Purpose
 Prepare relevant, truthful outreach drafts for the selected target type. This skill drafts; it does not send.
 

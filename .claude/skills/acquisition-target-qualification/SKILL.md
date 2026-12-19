@@ -7,6 +7,11 @@ mode: portable
 
 # Target Qualification
 
+## Required reading
+
+- [Execution Contract](references/EXECUTION-CONTRACT.md)
+- [Research and Data Governance](references/RESEARCH-AND-DATA-GOVERNANCE.md)
+
 ## Purpose
 Apply a transparent rubric to the selected acquisition target without mixing commercial fit with job suitability.
 

@@ -7,6 +7,11 @@ mode: portable
 
 # Acquisition Analytics
 
+## Required reading
+
+- [Execution Contract](references/EXECUTION-CONTRACT.md)
+- [Research and Data Governance](references/RESEARCH-AND-DATA-GOVERNANCE.md)
+
 ## Purpose
 Report acquisition performance for customer or workforce campaigns without combining unlike funnels or inventing results.
 

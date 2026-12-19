@@ -10,6 +10,18 @@ CHECKOUT_ONLY_PATHS={"runtime/acquisition_runtime.py"}
 def source_path(folder:str)->Path:
  return PACK/builder.SKILLS[folder]/"SKILL.md"
 class NativeSkillPackageTests(unittest.TestCase):
+ def test_every_canonical_skill_declares_contract_and_governance(self):
+  required={
+   "skills/packs/acquisition-engine/EXECUTION-CONTRACT.md",
+   "skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md",
+  }
+  for name in builder.SKILLS:
+   declared={source for source,_ in builder.DEPENDENCIES.get(name,())}
+   content=source_path(name).read_text(encoding="utf-8")
+   with self.subTest(skill=name):
+    self.assertTrue(required.issubset(declared),f"{name} missing mandatory package dependencies: {sorted(required-declared)}")
+    self.assertIn("EXECUTION-CONTRACT.md",content)
+    self.assertIn("RESEARCH-AND-DATA-GOVERNANCE.md",content)
  def test_native_skill_directories_exist_and_have_frontmatter(self):
   for root in NATIVE_ROOTS:
    for name in builder.SKILLS:

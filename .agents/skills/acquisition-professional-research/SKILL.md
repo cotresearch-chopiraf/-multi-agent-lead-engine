@@ -7,6 +7,11 @@ mode: portable
 
 # Professional Research
 
+## Required reading
+
+- [Execution Contract](references/EXECUTION-CONTRACT.md)
+- [Research and Data Governance](references/RESEARCH-AND-DATA-GOVERNANCE.md)
+
 ## Purpose
 Research a candidate's public professional background for a defined role without turning uncertain claims into facts or collecting irrelevant personal information.
 

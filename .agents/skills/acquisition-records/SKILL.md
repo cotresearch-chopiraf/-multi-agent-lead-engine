@@ -7,6 +7,11 @@ mode: portable
 
 # Acquisition Records
 
+## Required reading
+
+- [Execution Contract](references/EXECUTION-CONTRACT.md)
+- [Research and Data Governance](references/RESEARCH-AND-DATA-GOVERNANCE.md)
+
 ## Purpose
 Maintain traceable prospect and candidate records, preserving source evidence, workspace boundaries, and lifecycle history.
 

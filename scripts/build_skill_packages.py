@@ -123,6 +123,11 @@ def copy_skill(source:Path,destination:Path,folder:str)->list[Path]:
   target_path=destination/destination_rel
   target_path.parent.mkdir(parents=True,exist_ok=True)
   shutil.copy2(dependency,target_path); output.append(target_path)
+ # Ship the shared enforcement module with every native specialist package.
+ controls_source=ROOT/"runtime"/"acquisition_controls.py"
+ controls_target=destination/"references"/"runtime"/"acquisition_controls.py"
+ controls_target.parent.mkdir(parents=True,exist_ok=True)
+ shutil.copy2(controls_source,controls_target); output.append(controls_target)
  return output
 def build_native()->list[Path]:
  output=[]
@@ -130,6 +135,13 @@ def build_native()->list[Path]:
   for folder in SKILLS: shutil.rmtree(native_root/folder,ignore_errors=True)
   for folder,source_name in SKILLS.items():
    output.extend(copy_skill(PACK/source_name/"SKILL.md",native_root/folder,folder))
+ return output
+def build_universal(output:Path)->Path:
+ output.parent.mkdir(parents=True,exist_ok=True)
+ with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED) as archive:
+  for base in (PACK,ROOT/"runtime",ROOT/"schemas",ROOT/"adapters"/"universal"):
+   for path in sorted(base.rglob("*")):
+    if path.is_file(): archive.write(path,path.relative_to(ROOT).as_posix())
  return output
 def build_manus(output:Path)->Path:
  output.parent.mkdir(parents=True,exist_ok=True)
@@ -148,8 +160,10 @@ def build_manus(output:Path)->Path:
  shutil.rmtree(ROOT/".build",ignore_errors=True); return output
 def main()->None:
  parser=argparse.ArgumentParser(); parser.add_argument("--native-only",action="store_true")
- parser.add_argument("--manus-output",default="dist/acquisition-engine.skill"); args=parser.parse_args()
+ parser.add_argument("--manus-output",default="dist/acquisition-engine.skill")
+ parser.add_argument("--universal-output",default="dist/acquisition-engine-universal.zip"); args=parser.parse_args()
  generated=build_native(); print(f"Generated {len(generated)} native skill/reference files.")
  if not args.native_only:
   output=build_manus(ROOT/args.manus_output); print(f"Built Manus package: {output.relative_to(ROOT)}")
+  universal=build_universal(ROOT/args.universal_output); print(f"Built universal package: {universal.relative_to(ROOT)}")
 if __name__=="__main__": main()

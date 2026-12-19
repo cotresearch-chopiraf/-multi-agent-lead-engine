@@ -1,10 +1,13 @@
 import tempfile
 import unittest
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runtime"))
 
 from acquisition_controls import (
     add_suppression, contact_block_reason, filter_contactable,
-    lifecycle_history, transition_status,
+    lifecycle_history, transition_status, suppress_record,
 )
 
 
@@ -91,6 +94,16 @@ class AcquisitionControlTests(unittest.TestCase):
                          status="offered", customer_fit=None, workforce_fit={"skills": ["Python"]})
         with self.assertRaises(ValueError):
             transition_status(self.db, candidate, "won", "operator", "invalid workforce terminal")
+
+    def test_suppression_writes_terminal_status_and_history(self):
+        updated = suppress_record(self.db, self.record, "unsubscribe requested",
+                                  opted_out=True, actor="human")
+        self.assertEqual(updated["status"], "opted_out")
+        self.assertEqual(updated["contact_status"], "opted_out")
+        history = lifecycle_history(self.db, "customer-1")
+        self.assertEqual(history[-1]["to_status"], "opted_out")
+        with self.assertRaises(ValueError):
+            transition_status(self.db, updated, "researched", "operator", "try to revive")
 
     def test_contact_transition_requires_separate_gate(self):
         item = dict(self.record, status="approved")

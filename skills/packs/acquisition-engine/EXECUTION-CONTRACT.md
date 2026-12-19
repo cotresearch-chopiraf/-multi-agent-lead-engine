@@ -42,8 +42,9 @@ Customer qualification measures fit to the confirmed offer. Workforce qualificat
 Before preparing contact-ready output or handing any recipient to Outreach, run
 the shared enforcement gate and use the same durable controls store across all
 agents and campaigns. For first-touch automation, use `runtime/outreach_policy.py`
-with trusted host-side owner/provider verifiers; never rely on agent-supplied
-approval fields or a local per-agent counter. A missing/unreadable store, unavailable gate, or failed
+through the shared runtime controls with trusted host-side owner/provider
+verifiers; never rely on agent-supplied approval fields or a local per-agent
+counter. A missing/unreadable store, unavailable gate, or failed
 suppression check blocks external contact. A verified recipient list may be
 prepared, cleaned, categorized, scored, exported, and updated without sending;
 export is never an implicit send trigger.

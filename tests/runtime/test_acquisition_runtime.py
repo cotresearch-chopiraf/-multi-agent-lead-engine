@@ -81,6 +81,13 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual([x["id"] for x in unique], ["a", "p1", "p2"])
         self.assertEqual(duplicates[0]["duplicate_id"], "b")
 
+    def test_prospect_list_export_does_not_require_contact_approval_or_send(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "prospects.csv"
+            count = runtime.export_csv([record()], path, purpose="prospect")
+            self.assertEqual(count, 1)
+            self.assertTrue(path.is_file())
+
     def test_csv_export_preserves_sources_as_json(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "records.csv"

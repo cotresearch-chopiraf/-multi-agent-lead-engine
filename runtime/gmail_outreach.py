@@ -96,7 +96,8 @@ def send_first_touch(
         failure_evidence = result.get("evidence_ref")
         if not isinstance(failure_evidence, str) or not failure_evidence.strip():
             raise RuntimeError("Definitive failure evidence is missing; reservation retained")
-        fail_send(db_path, account_id, message_key, failure_evidence)
+        fail_send(db_path, account_id, message_key, failure_evidence,
+                  provider_verifier=provider_verifier)
         raise RuntimeError("Gmail confirmed that the message was not sent")
     provider_message_id = result.get("id") or result.get("messageId")
     if result.get("status") != "sent" or not isinstance(provider_message_id, str) or not provider_message_id.strip():

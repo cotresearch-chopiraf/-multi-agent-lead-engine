@@ -20,7 +20,8 @@ CUSTOMER_TRANSITIONS = {
     "verified": {"qualified", "review_needed", "rejected"},
     "qualified": {"reviewed", "rejected"},
     "review_needed": {"researched", "enriched", "verified", "qualified", "rejected"},
-    "reviewed": {"approved", "rejected"},
+    "reviewed": {"drafted", "approved", "rejected"},
+    "drafted": {"approved", "rejected"},
     "approved": {"contacted", "sent", "opportunity", "lost"},
     "contacted": {"replied", "opportunity", "lost"},
     "sent": {"replied", "opportunity", "lost"},
@@ -77,7 +78,7 @@ def _identity_values(record: dict) -> set[str]:
         values.add("email:" + email.strip().lower())
     phone = record.get("public_business_phone")
     if isinstance(phone, str) and phone.strip():
-        digits = re.sub(r"\\D", "", phone)
+        digits = re.sub(r"\D", "", phone)
         if digits:
             values.add("phone:" + digits)
     profile = record.get("public_professional_url")
@@ -170,7 +171,9 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
     graph = CUSTOMER_TRANSITIONS if record["target_type"] == "customer" else WORKFORCE_TRANSITIONS
     if old not in graph:
         raise ValueError(f"Unknown {record['target_type']} lifecycle state: {old}")
-    if new_status not in graph[old]:
+    if old in BLOCKING_STATES:
+        raise ValueError("Suppressed and opted-out records are terminal")
+    if new_status not in BLOCKING_STATES and new_status not in graph[old]:
         raise ValueError(f"Illegal {record['target_type']} transition: {old} -> {new_status}")
     if new_status in {"contacted", "sent"}:
         raise ValueError("Contact states require the separate contact approval gate")
@@ -182,6 +185,26 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
                     actor.strip(), reason.strip(), _now()))
     updated = dict(record)
     updated["status"] = new_status
+    updated["updated_at"] = _now()
+    return updated
+
+
+
+def suppress_record(db_path: str | Path, record: dict, reason: str,
+                    opted_out: bool = False, actor: str = "system") -> dict:
+    """Persist a global suppression and append a terminal lifecycle event."""
+    add_suppression(db_path, record, reason, scope="global")
+    old = str(record.get("status", "unknown"))
+    new = "opted_out" if opted_out else "suppressed"
+    with _connect(db_path) as db:
+        db.execute("INSERT INTO lifecycle_events "
+                   "(record_id,target_type,from_status,to_status,actor,reason,occurred_at) "
+                   "VALUES (?,?,?,?,?,?,?)",
+                   (str(record.get("id", "")), str(record.get("target_type", "")),
+                    old, new, actor, reason.strip(), _now()))
+    updated = dict(record)
+    updated["status"] = new
+    updated["contact_status"] = new
     updated["updated_at"] = _now()
     return updated
 

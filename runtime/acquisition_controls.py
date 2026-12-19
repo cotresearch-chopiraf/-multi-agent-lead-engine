@@ -221,8 +221,11 @@ def _require_stored_record(db: sqlite3.Connection, record: dict) -> None:
 
 
 
-def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str | None:
-    """Return a block reason, or None only when every mandatory gate passes."""
+def contact_block_reason(
+    record: dict, channel: str, db_path: str | Path, *,
+    owner_verifier=None,
+) -> str | None:
+    """Return a block reason; agent-authored approval fields are never trusted."""
     if not isinstance(record, dict) or record.get("target_type") not in VALID_TARGETS:
         return "invalid_or_missing_target_type"
     if ((isinstance(record.get("status"), str) and record.get("status") in BLOCKING_STATES) or
@@ -230,6 +233,19 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "record_is_suppressed_or_opted_out"
     if not channel or not isinstance(channel, str):
         return "channel_not_specified"
+    if not callable(owner_verifier):
+        return "trusted_owner_verifier_unavailable"
+    try:
+        verified = owner_verifier(
+            action="authorize_contact",
+            campaign_id=str(record.get("campaign_id", "")),
+            record_id=str(record.get("id", "")),
+            channel=channel,
+        )
+    except Exception:
+        return "trusted_owner_verification_failed"
+    if verified is not True:
+        return "trusted_owner_authorization_missing"
     approval = record.get("contact_approval")
     if not isinstance(approval, dict):
         return "explicit_contact_approval_missing"
@@ -330,7 +346,7 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
 
 def record_contact_event(db_path: str | Path, record: dict, new_status: str,
                          channel: str, actor: str, reason: str,
-                         evidence_ref: str) -> dict:
+                         evidence_ref: str, *, owner_verifier=None) -> dict:
     """Record an already-approved external contact; this function never sends."""
     if not isinstance(new_status, str) or new_status not in {"contacted", "sent", "replied"}:
         raise ValueError("Contact event must be contacted, sent, or replied")
@@ -346,7 +362,8 @@ def record_contact_event(db_path: str | Path, record: dict, new_status: str,
     if new_status not in allowed.get(old, set()):
         raise ValueError(f"Illegal contact event: {old} -> {new_status}")
     if new_status in {"contacted", "sent"}:
-        block = contact_block_reason(record, channel, db_path)
+        block = contact_block_reason(record, channel, db_path,
+                                     owner_verifier=owner_verifier)
         if block:
             raise ValueError(f"Contact blocked: {block}")
     if not Path(db_path).is_file():

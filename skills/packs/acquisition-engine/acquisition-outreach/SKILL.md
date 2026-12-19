@@ -44,7 +44,7 @@ Incoming replies remain draft-only for human review and sending.
 
 ## Runtime enforcement
 
-Use the shared `runtime/outreach_policy.py` module from the generated package;
+Use the shared `../../../../runtime/outreach_policy.py` module from the generated package;
 never implement a per-agent counter or a skill-local pause flag.
 
 - Configure the account limit and rolling window only through a trusted owner action. There is no default or universal number.

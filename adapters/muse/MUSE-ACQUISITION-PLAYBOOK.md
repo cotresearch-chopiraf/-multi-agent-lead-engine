@@ -25,7 +25,7 @@ Before research, identify whether this Muse session has:
 - local code execution, if a validation script is supplied;
 - an actually permitted Instagram/Meta discovery capability, if Instagram prospecting is requested.
 
-Use only capabilities that are actually available in this session. A document describing a tool does not mean the tool exists. Never claim a search, page check, export, CRM write, or message was completed unless it actually succeeded. If a capability is missing, do the safe work that remains possible and name the exact blocker. Full enforcement also requires Python execution, one durable shared SQLite controls database, and a trusted human-approval mechanism. Without all three, restrict the run to research and drafts: do not produce contact-ready lists or claim suppression/lifecycle enforcement.
+Use only capabilities that are actually available in this session. A document describing a tool does not mean the tool exists. Never claim a search, page check, export, CRM write, or message was completed unless it actually succeeded. If a capability is missing, do the safe work that remains possible and name the exact blocker. Enforcement requires Python execution, one durable shared SQLite database, and a host-protected owner-verification and provider-evidence interface. Contact lists may be prepared and exported without sending. Automatic first-touch email is allowed only when the owner has enabled the campaign, configured the account's own limit/window, the host reconciles the account's Sent mailbox, and the runtime verifies suppression, duplicate, pause, and allowance gates. If any capability is missing, keep sending disabled and report the blocker.
 
 ## 3. Research, evidence, and data governance
 

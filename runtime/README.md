@@ -39,7 +39,8 @@ python -m unittest discover -s tests/runtime -v
 
 `outreach_policy.py` adds the shared account-level enforcement layer for
 first-touch email automation, pauses, inbox idempotency, and evidence-backed
-events. It defines **no message limit and no measurement-window default**.
+events. `gmail_outreach.py` provides host-neutral orchestration functions for
+Sent-folder reconciliation, first-touch sending, and reply-draft preparation. It defines **no message limit and no measurement-window default**.
 The owner must configure both for each sending account before automation can
 reserve a send. Every agent/project using the same mailbox must use the same
 SQLite database and account identifier.
@@ -81,11 +82,12 @@ confirmed sends, inbound receipt, user-sent replies, negotiation, offers, and
 deal outcomes remain separate event types. Never infer a sent event from a
 draft or from a tool timeout.
 
-This is a runtime enforcement library, not a Gmail transport or scheduler.
-The repository still needs a host adapter that securely exposes the callbacks,
-Gmail operations, and pause commands. Until that adapter is installed and
-tested in the target agent, no automatic send or hourly inbox-monitoring job
-may be described as active.
+This is a runtime enforcement library plus a host-neutral Gmail orchestration
+interface, not a Gmail credential provider or scheduler. The repository still
+needs a target-host adapter that securely exposes the callbacks, authenticated
+Gmail operations, and pause commands, plus a real recurring scheduler. Until
+those pieces are installed and tested in the target agent, no automatic send or
+hourly inbox-monitoring job may be described as active.
 
 ## Enforced suppression and lifecycle controls
 

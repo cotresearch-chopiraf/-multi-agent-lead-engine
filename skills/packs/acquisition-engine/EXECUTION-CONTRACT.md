@@ -52,7 +52,7 @@ Default to research, qualification, and draft preparation. Do not send emails/DM
 - Apply purpose-based retention and deletion rules from Research and Data Governance. Preserve only the minimum suppression evidence needed to honor opt-outs and legal obligations.
 - If persistent storage/export tools are missing, return a self-contained artifact when file creation is available and state that cross-session persistence is unavailable.
 
-The runtime is optional and dependency-free. It does not discover prospects, browse the web, send messages, or provide a remote CRM. A successful local validation does not prove those capabilities.
+The runtime is optional and dependency-free. It does not discover prospects, browse the web, send messages, or provide a remote CRM. Its CLI is not bundled in standalone native skill packages and must only be invoked from a repository checkout root where `runtime/acquisition_runtime.py` exists. A successful local validation does not prove those capabilities.
 
 ## 9. Report honestly
 

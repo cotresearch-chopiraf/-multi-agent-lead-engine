@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cotresearch-chopiraf/-multi-agent-lead-engine/blob/main/schemas/prospect.schema.json",
+  "title": "Acquisition Prospect",
+  "description": "Shared envelope for customer-side prospects and workforce candidates. Target-specific details are kept separate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "workspace_id",
+    "campaign_id",
+    "target_type",
+    "entity_kind",
+    "display_name",
+    "status",
+    "sources",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "campaign_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_type": {
+      "enum": [
+        "customer",
+        "workforce"
+      ]
+    },
+    "entity_kind": {
+      "enum": [
+        "organization",
+        "person"
+      ]
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "website": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "public_professional_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "business_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "email"
+    },
+    "public_business_phone": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "professional_summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "customer_fit": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "description": "Customer-only, campaign-specific evidence and assessment. Must not contain workforce scoring."
+    },
+    "workforce_fit": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "description": "Workforce-only, job-related evidence and assessment. Must not contain protected or sensitive traits."
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contact_status": {
+      "enum": [
+        "unknown",
+        "not_reviewed",
+        "eligible_for_review",
+        "approved",
+        "contacted",
+        "replied",
+        "suppressed",
+        "opted_out"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "observed_at",
+          "claim"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "claim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verification_status": {
+            "enum": [
+              "unverified",
+              "source_observed",
+              "corroborated",
+              "candidate_stated",
+              "conflicting",
+              "unknown"
+            ]
+          }
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "target_type": {
+            "const": "customer"
+          }
+        },
+        "required": [
+          "target_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "entity_kind": {
+            "enum": [
+              "organization",
+              "person"
+            ]
+          },
+          "workforce_fit": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target_type": {
+            "const": "workforce"
+          }
+        },
+        "required": [
+          "target_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "entity_kind": {
+            "const": "person"
+          },
+          "customer_fit": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

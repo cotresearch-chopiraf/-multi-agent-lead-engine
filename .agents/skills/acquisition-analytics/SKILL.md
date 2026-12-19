@@ -19,7 +19,11 @@ Report acquisition performance for customer or workforce campaigns without combi
 6. Report source coverage, unknown fields, response time, and process bottlenecks.
 7. Report costs only when actual cost records exist; do not assume unknown cost is zero.
 8. Compare campaigns only when definitions, time windows, and sample sizes are comparable.
-9. If local Python is available, run `python runtime/acquisition_runtime.py analytics <records.json> --output <report.json>` for separate customer/workforce status counts. This is descriptive, not a conversion or ROI report.
+9. If local Python is available and the repository checkout is present, run `python runtime/acquisition_runtime.py analytics <records.json> --output <report.json>` for separate customer/workforce status counts. This is descriptive, not a conversion or ROI report.
+
+## Runtime availability
+
+The runtime CLI is not bundled inside standalone native skill packages. Its commands work only from a repository checkout root where `runtime/acquisition_runtime.py` exists. If that checkout is unavailable, do not claim CLI validation, export, deduplication, or analytics; use host-supported structured output and disclose the limitation.
 
 ## Output
 Target-specific funnel table, definitions, denominators, trend, source breakdown, data gaps, and recommended experiments.

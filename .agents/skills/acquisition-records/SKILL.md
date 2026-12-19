@@ -18,10 +18,14 @@ Maintain traceable prospect and candidate records, preserving source evidence, w
 5. Record lifecycle changes as timestamped events; do not silently overwrite status history.
 6. Track consent/contact basis, suppression, opt-out, and retention/deletion requests separately from source visibility.
 7. Restrict contact-level data to the relevant workspace and authorized users.
-8. Validate against `schemas/prospect.schema.json`. If local Python is available, run `python runtime/acquisition_runtime.py validate <records.json>`.
+8. Validate against `references/prospect.schema.json`. If local Python is available and the repository checkout is present, run `python runtime/acquisition_runtime.py validate <records.json>`.
 9. Export with `python runtime/acquisition_runtime.py export-csv <records.json> <output.csv>`. Retain JSON as canonical data and keep provenance in `sources`.
 10. Use `python runtime/acquisition_runtime.py dedupe <records.json> <unique.json> --duplicates <review.json>` as a review aid only.
 11. If runtime/file tools are unavailable, return structured records in the host's supported format and disclose the limitation.
+
+## Runtime availability
+
+The runtime CLI is not bundled inside standalone native skill packages. Its commands work only from a repository checkout root where `runtime/acquisition_runtime.py` exists. If that checkout is unavailable, do not claim CLI validation, export, deduplication, or analytics; use host-supported structured output and disclose the limitation.
 
 ## Output
 Auditable records, lifecycle timeline, duplicate review queue, suppression state, and export manifest.

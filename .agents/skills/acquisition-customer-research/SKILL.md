@@ -13,13 +13,13 @@ Provide the customer-side specialist path for the unified Acquisition Engine. Re
 
 ## Required reading
 
-- `../EXECUTION-CONTRACT.md`
-- `../RESEARCH-AND-DATA-GOVERNANCE.md`
-- `../acquisition-orchestrator/SKILL.md`
-- `../../lead-generation/lead-discovery/SKILL.md`
-- `../../lead-generation/company-research/SKILL.md`
+- `references/EXECUTION-CONTRACT.md`
+- `references/RESEARCH-AND-DATA-GOVERNANCE.md`
+- `../acquisition-engine/SKILL.md`
+- `references/lead-generation/lead-discovery/SKILL.md`
+- `references/lead-generation/company-research/SKILL.md`
 
-Load `INSTAGRAM-PROSPECTING.md` when Instagram is relevant to the offer, target market, or requested source mix. Load `../../lead-generation/google-maps-prospecting/SKILL.md` only when local business discovery is relevant and the host provides a permitted way to use it.
+Load `references/customer-research/INSTAGRAM-PROSPECTING.md` when Instagram is relevant to the offer, target market, or requested source mix. Load `references/lead-generation/google-maps-prospecting/SKILL.md` only when local business discovery is relevant and the host provides a permitted way to use it.
 
 ## Workflow
 

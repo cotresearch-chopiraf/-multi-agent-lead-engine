@@ -17,7 +17,7 @@ Use when the user asks to find, source, research, qualify, organize, or prepare 
 
 ## Required reading
 
-Read `skills/packs/acquisition-engine/README.md` and `skills/packs/acquisition-engine/EXECUTION-CONTRACT.md`. Then load only the relevant specialist skills.
+Read `references/EXECUTION-CONTRACT.md` and `references/RESEARCH-AND-DATA-GOVERNANCE.md`. Then load only the relevant specialist skills.
 
 ## Inputs
 
@@ -42,10 +42,10 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 
 ## Specialist routing
 
-- For `customer`, load `customer-research/SKILL.md`, which coordinates the retained lead-discovery and company-research skills. Load Google Maps prospecting only when local discovery is relevant and permitted.
-- For `workforce`, load `workforce-sourcing/SKILL.md` and `professional-research/SKILL.md`.
-- For either path, use `target-qualification`, `acquisition-records`, and `acquisition-analytics` as needed.
-- Load `acquisition-outreach` only when the user asks for outreach preparation or it is a useful approved next step.
+- For `customer`, load `../acquisition-customer-research/SKILL.md`, which coordinates the retained lead-discovery and company-research skills. Load Google Maps prospecting only when local discovery is relevant and permitted.
+- For `workforce`, load `../acquisition-workforce-sourcing/SKILL.md` and `../acquisition-professional-research/SKILL.md`.
+- For either path, use `../acquisition-target-qualification/SKILL.md`, `../acquisition-records/SKILL.md`, and `../acquisition-analytics/SKILL.md` as needed.
+- Load `../acquisition-outreach/SKILL.md` only when the user asks for outreach preparation or it is a useful approved next step.
 
 ## Target-specific boundaries
 

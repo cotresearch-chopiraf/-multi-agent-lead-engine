@@ -150,7 +150,7 @@ class AcquisitionControlTests(unittest.TestCase):
         self.assertEqual(contact_block_reason(item, "email", self.db, owner_verifier=owner_ok), "approval_campaign_mismatch")
 
     def test_channel_mismatch_blocks(self):
-        self.assertEqual(contact_block_reason(self.record, "phone", self.db), "channel_not_approved")
+        self.assertEqual(contact_block_reason(self.record, "phone", self.db, owner_verifier=owner_ok), "channel_not_approved")
 
     def test_no_human_approval_blocks(self):
         item = dict(self.record, contact_approval=None)

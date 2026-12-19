@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/multi-agent-lead-engine/lead.schema.json",
+  "title": "Lead",
+  "type": "object",
+  "required": ["id", "workspace_id", "campaign_id", "company_name", "status", "sources", "created_at"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "workspace_id": {"type": "string", "minLength": 1},
+    "campaign_id": {"type": "string", "minLength": 1},
+    "company_name": {"type": "string", "minLength": 1},
+    "website": {"type": ["string", "null"], "format": "uri"},
+    "industry": {"type": ["string", "null"]},
+    "location": {"type": ["string", "null"]},
+    "business_phone": {"type": ["string", "null"]},
+    "business_email": {"type": ["string", "null"]},
+    "email_status": {"enum": ["unknown", "valid", "invalid", "risky", "not_applicable"]},
+    "status": {"enum": ["discovered", "enriched", "verified", "qualified", "rejected", "reviewed", "drafted", "approved", "sent", "replied", "opted_out", "opportunity", "won", "lost"]},
+    "qualification_score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "qualification_reason": {"type": "array", "items": {"type": "string"}},
+    "sources": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["url", "observed_at"], "properties": {"url": {"type": "string"}, "observed_at": {"type": "string", "format": "date-time"}, "evidence": {"type": "string"}}}},
+    "consent_or_outreach_basis": {"type": ["string", "null"]},
+    "suppressed": {"type": "boolean", "default": false},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": ["string", "null"], "format": "date-time"}
+  },
+  "additionalProperties": true
+}

@@ -32,6 +32,7 @@ DEPENDENCIES={
   ("skills/packs/lead-generation/lead-discovery/SKILL.md","references/lead-generation/lead-discovery/SKILL.md"),
   ("skills/packs/lead-generation/company-research/SKILL.md","references/lead-generation/company-research/SKILL.md"),
   ("skills/packs/lead-generation/google-maps-prospecting/SKILL.md","references/lead-generation/google-maps-prospecting/SKILL.md"),
+  ("schemas/lead.schema.json","references/lead-generation/lead-discovery/schemas/lead.schema.json"),
   ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
  "acquisition-records":(
   ("schemas/prospect.schema.json","references/prospect.schema.json"),

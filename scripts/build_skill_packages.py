@@ -96,6 +96,7 @@ REWRITES={
   ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
  "acquisition-outreach":(
   ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
+  ("../../../../runtime/outreach_policy.py","references/runtime/outreach_policy.py"),
   ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
  "acquisition-records":(
   ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),

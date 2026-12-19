@@ -30,6 +30,12 @@ class AcquisitionControlTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_lifecycle_update_fails_when_shared_store_missing(self):
+        missing = Path(self.temp.name) / "absent.sqlite3"
+        item = dict(self.record, status="discovered")
+        with self.assertRaisesRegex(ValueError, "Shared controls database"):
+            transition_status(missing, item, "researched", "operator", "research completed")
+
     def test_missing_store_fails_closed(self):
         missing = Path(self.temp.name) / "missing.sqlite3"
         self.assertEqual(contact_block_reason(self.record, "email", missing),

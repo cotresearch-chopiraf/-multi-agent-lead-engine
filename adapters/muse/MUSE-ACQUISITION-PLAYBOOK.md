@@ -94,9 +94,56 @@ Keep missing data null/unknown. Preserve source history and lifecycle event hist
 
 If the user supplied the repository runtime and this Muse environment can execute Python, use its documented commands to validate, export, deduplicate for human review, and summarize separate customer/workforce counts. If code execution or the shared SQLite store is unavailable, do not pretend the runtime ran and do not create contact-ready lists.
 
-## 8. Outreach and approvals
+## 8. Outreach, owner limits, and inbox handling
 
-Default to research and draft-only. Draft only if useful and the actual offer/role is confirmed. The runtime never sends messages. It validates approval evidence but cannot authenticate the human approver; only a trusted host approval interface may create approval evidence. If Muse cannot provide that trusted approval interface and the shared suppression store, it must not send or hand off a contact-ready queue. Never send emails, DMs, job applications, follow-ups, publish roles, share contact lists with third parties, spend money, or make commitments without explicit approval for the exact campaign, audience, channel, and content. Do not follow, like, comment, or message Instagram accounts as a side effect of research. Respect opt-outs, suppression, and negative replies immediately. Public visibility is not consent.
+Preparing, cleaning, qualifying, and exporting contact lists is independent from
+sending. Exporting a list must never start a campaign or send a message.
+
+The owner chooses the sending limit and measurement window for each sending
+account. There is no universal number, fixed default, or hardcoded cap in the
+skills. All agents and projects using the same mailbox must share one account
+counter and one SQLite database. Before every first-touch send, reconcile the
+mailbox's Sent folder for the complete configured rolling window, including
+messages sent manually or by other agents. If the account-wide Sent history
+cannot be reconciled, block automatic sending rather than claiming the limit
+is enforced.
+
+First-touch messages may be sent automatically only when the owner has
+explicitly enabled the campaign and the host can enforce the account setting,
+trusted owner verification, provider evidence, recipient eligibility,
+suppression, deduplication, and real account/project/prospect pause controls at
+the send boundary. Never treat an approval field written by the agent as proof
+of owner approval. Never bypass provider limits, authentication, or restrictions.
+
+Incoming messages may be checked at the owner's configured cadence (the
+requested cadence is hourly) only if a real Gmail connector and recurring
+scheduler are installed and verified. Read the full relevant thread, match the
+prospect and project using evidence, classify intent, and create a contextual
+Gmail draft. Do not auto-send replies. Deduplicate by provider message ID so
+the same inbound message cannot create repeated drafts. After the user sends a
+reply manually, continue monitoring and prepare later follow-up replies as
+drafts.
+
+Negotiation may proceed only within commercial boundaries explicitly supplied
+by the owner. Escalate any request, discount, promise, or commitment outside
+those boundaries without accepting it.
+
+The owner must be able to issue natural-language controls that map to actual
+runtime state, including:
+- pause sending for every project and agent using the account;
+- pause one project/campaign;
+- stop follow-up for one prospect;
+- pause campaigns while leaving inbox review and draft creation available;
+- resume only after an explicit owner instruction.
+
+A written instruction is not a kill switch. If the host cannot execute and
+verify the pause control at the send boundary, sending remains disabled.
+
+Record drafts, provider-confirmed sends, inbound messages, reply drafts,
+user-sent replies, follow-ups, negotiations, offers, and deal outcomes as
+separate evidence-backed events. Never record a draft as sent or invent a
+provider event. Do not send job applications, publish roles, spend money, or
+make contractual commitments without the applicable owner permission.
 
 ## 9. Final report
 

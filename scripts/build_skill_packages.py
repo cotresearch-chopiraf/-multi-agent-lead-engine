@@ -98,7 +98,6 @@ REWRITES={
  "acquisition-analytics":(
   ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md")),
- "acquisition-analytics":(),
 }
 PACK_EXCLUSIONS={
  "README.md":"Human-facing pack overview; not a specialist dependency.",

@@ -226,7 +226,9 @@ def _suppressed(db_path: str | Path, record: dict) -> bool:
 def reserve_first_touch(
     db_path: str | Path, *, account_id: str, message_key: str,
     campaign_id: str, prospect_id: str, agent_id: str, record: dict,
-    channel: str, owner_verifier: Callable[..., bool] | None = None,
+    channel: str, sent_sync_evidence_ref: str,
+    owner_verifier: Callable[..., bool] | None = None,
+    provider_verifier: Callable[..., bool] | None = None,
     now: datetime | None = None,
 ) -> dict:
     """Atomically reserve one first-touch slot across all agents on this account.
@@ -283,6 +285,17 @@ def reserve_first_touch(
         ).fetchone()
         if not policy:
             raise PermissionError("Owner has not configured a sending-account limit and window")
+        sent_sync_evidence_ref = _required_text(
+            sent_sync_evidence_ref, "sent_sync_evidence_ref"
+        )
+        _verify_provider(
+            provider_verifier, "verify_sent_mailbox_sync",
+            account_id=account_id, window_seconds=str(policy["window_seconds"]),
+            evidence_ref=sent_sync_evidence_ref,
+        )
+        _event(db, account_id, "__account__", "__account__",
+               "sent_mailbox_reconciled", sent_sync_evidence_ref,
+               {"window_seconds": policy["window_seconds"]})
         cutoff = _stamp(instant - timedelta(seconds=policy["window_seconds"]))
         used = db.execute(
             """SELECT COUNT(*) AS n FROM outbound_attempts

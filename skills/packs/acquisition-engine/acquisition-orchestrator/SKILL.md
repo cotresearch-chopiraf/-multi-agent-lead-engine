@@ -95,12 +95,13 @@ State separately:
 
 ## Mandatory runtime controls
 
-Before contact-ready preparation or lifecycle updates, require the shared
-controls module and the same durable SQLite store used by all agents. Delegate
-lifecycle changes to the records specialist using the transition API; delegate
-recipient eligibility to Outreach using the fail-closed suppression and
-campaign/channel approval gate. If either capability is unavailable, restrict
-the run to research and drafts and disclose the blocker.
+Before lifecycle updates, require the shared controls module and the same
+durable SQLite store used by all agents. Delegate lifecycle changes to the
+records specialist using the transition API. The current runtime has no trusted
+host-side human-approval verifier and therefore blocks every contact attempt
+and contact-ready export, even if agent-controlled fields claim approval. Do
+not work around this gate. Restrict the run to research and drafts and disclose
+the blocker.
 
 
 ## Persistence requirement

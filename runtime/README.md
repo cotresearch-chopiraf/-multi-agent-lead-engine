@@ -55,9 +55,11 @@ The send sequence is:
    `configure_account_limit`, and explicitly enables a campaign with
    `set_campaign_enabled`.
 2. Before each reservation, the host reconciles the mailbox's Sent folder for
-   the full configured rolling window, imports externally sent messages with
-   `record_external_sent`, and provides verifiable evidence that reconciliation
-   was complete.
+   the full configured rolling window, including messages sent manually or by
+   other agents. It imports each sent message's provider ID, timestamp, and
+   complete recipient list with `record_external_sent`, then provides
+   verifiable evidence that reconciliation was complete. A prior manual email
+   to the same prospect blocks an automated duplicate.
 3. `reserve_first_touch` checks owner authorization, campaign enablement,
    account/campaign/prospect pauses, recipient approval state, global
    suppression, deduplication, Sent-folder reconciliation, and the shared

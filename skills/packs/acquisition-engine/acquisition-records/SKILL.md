@@ -54,7 +54,7 @@ Auditable records, lifecycle timeline, duplicate review queue, suppression state
 ## Lifecycle and suppression enforcement
 
 Never change `status` directly. Use the shared
-`runtime/acquisition_controls.py` transition API and preserve its append-only
+`references/runtime/acquisition_controls.py` transition API and preserve its append-only
 event history. Use `suppress_record` for opt-outs/refusals; the durable global
 suppression store is authoritative across campaigns and channels. Do not
 delete suppression history or re-enable a record by editing its fields.

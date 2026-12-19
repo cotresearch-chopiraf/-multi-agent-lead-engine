@@ -351,9 +351,13 @@ def confirm_sent(
 
 
 def fail_send(db_path: str | Path, account_id: str, message_key: str,
-              evidence_ref: str) -> None:
-    """Release allowance only after the provider confirms the send failed."""
+              evidence_ref: str, *,
+              provider_verifier: Callable[..., bool] | None = None) -> None:
+    """Release allowance only after trusted provider verification of a failure."""
     evidence_ref = _required_text(evidence_ref, "evidence_ref")
+    _verify_provider(provider_verifier, "verify_failed_send",
+                     account_id=account_id, message_key=message_key,
+                     evidence_ref=evidence_ref)
     with _db(db_path) as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(

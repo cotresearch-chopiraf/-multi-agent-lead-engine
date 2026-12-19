@@ -311,6 +311,46 @@ class AppendOnlyAuditRegressionTests(unittest.TestCase):
         self.assertIn(("account_limit",), rows)
         self.assertIn(("campaign_enabled",), rows)
 
+    def test_settings_history_cannot_be_updated_or_deleted(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE outreach_settings_history SET setting_json='{}'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM outreach_settings_history")
+
+    def test_status_transition_requires_matching_audit_event(self):
+        import sqlite3
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "requires matching audit event"):
+                db.execute(
+                    "UPDATE outbound_attempts SET status='sent',evidence_ref='evidence-no-event' "
+                    "WHERE account_id=? AND message_key='attempt-1'", (self.account,)
+                )
+
+    def test_status_transition_and_audit_event_are_atomic(self):
+        import sqlite3
+        from runtime.outreach_policy import _db, _event
+        evidence = "gmail:sent/atomic-test"
+        with _db(self.db) as db:
+            db.execute("BEGIN IMMEDIATE")
+            _event(db, self.account, "campaign-1", "prospect-1",
+                   "first_touch_sent", evidence, {"provider_message_id": "gmail-atomic"})
+            db.execute(
+                "UPDATE outbound_attempts SET status='sent',evidence_ref=? "
+                "WHERE account_id=? AND message_key='attempt-1'",
+                (evidence, self.account),
+            )
+        with sqlite3.connect(self.db) as db:
+            status = db.execute(
+                "SELECT status FROM outbound_attempts WHERE message_key='attempt-1'"
+            ).fetchone()[0]
+            event_count = db.execute(
+                "SELECT COUNT(*) FROM outreach_events WHERE evidence_ref=?", (evidence,)
+            ).fetchone()[0]
+        self.assertEqual(status, "sent")
+        self.assertEqual(event_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -132,6 +132,24 @@ def _db(path: str | Path) -> sqlite3.Connection:
       BEGIN
         SELECT RAISE(ABORT, 'invalid outbound_attempts status transition');
       END;
+    CREATE TRIGGER IF NOT EXISTS outbound_attempts_status_audit_guard
+      BEFORE UPDATE OF status ON outbound_attempts
+      WHEN OLD.status='reserved' AND NEW.status IN ('sent','failed','cancelled_before_send')
+       AND NOT EXISTS (
+         SELECT 1 FROM outreach_events e
+         WHERE e.account_id=OLD.account_id
+           AND e.campaign_id=OLD.campaign_id
+           AND e.prospect_id=OLD.prospect_id
+           AND e.evidence_ref=NEW.evidence_ref
+           AND e.event_type=CASE NEW.status
+             WHEN 'sent' THEN 'first_touch_sent'
+             WHEN 'failed' THEN 'first_touch_failed'
+             WHEN 'cancelled_before_send' THEN 'first_touch_cancelled_before_send'
+           END
+       )
+      BEGIN
+        SELECT RAISE(ABORT, 'outbound_attempts status transition requires matching audit event');
+      END;
     CREATE TABLE IF NOT EXISTS inbound_processing (
       account_id TEXT NOT NULL,
       message_id TEXT NOT NULL,
@@ -420,15 +438,15 @@ def confirm_sent(
         ).fetchone()
         if not row or row["status"] != "reserved":
             raise ValueError("Only an existing reserved send can be confirmed")
+        _event(db, account_id, row["campaign_id"], row["prospect_id"],
+               "first_touch_sent", evidence_ref,
+               {"provider_message_id": provider_message_id})
         db.execute(
             """UPDATE outbound_attempts SET status='sent',sent_at=?,
                provider_message_id=?,evidence_ref=?
                WHERE account_id=? AND message_key=?""",
             (_stamp(), provider_message_id, evidence_ref, account_id, message_key),
         )
-        _event(db, account_id, row["campaign_id"], row["prospect_id"],
-               "first_touch_sent", evidence_ref,
-               {"provider_message_id": provider_message_id})
 
 
 def fail_send(db_path: str | Path, account_id: str, message_key: str,
@@ -447,13 +465,13 @@ def fail_send(db_path: str | Path, account_id: str, message_key: str,
         ).fetchone()
         if not row or row["status"] != "reserved":
             raise ValueError("Only an existing reserved send can be failed")
+        _event(db, account_id, row["campaign_id"], row["prospect_id"],
+               "first_touch_failed", evidence_ref, {})
         db.execute(
             "UPDATE outbound_attempts SET status='failed',evidence_ref=? "
             "WHERE account_id=? AND message_key=?",
             (evidence_ref, account_id, message_key),
         )
-        _event(db, account_id, row["campaign_id"], row["prospect_id"],
-               "first_touch_failed", evidence_ref, {})
 
 
 def record_external_sent(

@@ -12,13 +12,13 @@ try:
     from .outreach_policy import (
         get_account_policy, record_external_sent, reserve_first_touch,
         confirm_sent, fail_send, register_inbound, inbound_state,
-        mark_inbound_drafted,
+        mark_inbound_drafted, record_inbound_draft_candidate,
     )
 except ImportError:
     from outreach_policy import (
         get_account_policy, record_external_sent, reserve_first_touch,
         confirm_sent, fail_send, register_inbound, inbound_state,
-        mark_inbound_drafted,
+        mark_inbound_drafted, record_inbound_draft_candidate,
     )
 
 
@@ -93,8 +93,10 @@ def send_first_touch(
     if not isinstance(result, dict):
         raise RuntimeError("Gmail send outcome is unknown; reservation retained for reconciliation")
     if result.get("status") == "failed" and result.get("definitive") is True:
-        fail_send(db_path, account_id, message_key,
-                  str(result.get("evidence_ref") or "provider-confirmed-failure"))
+        failure_evidence = result.get("evidence_ref")
+        if not isinstance(failure_evidence, str) or not failure_evidence.strip():
+            raise RuntimeError("Definitive failure evidence is missing; reservation retained")
+        fail_send(db_path, account_id, message_key, failure_evidence)
         raise RuntimeError("Gmail confirmed that the message was not sent")
     provider_message_id = result.get("id") or result.get("messageId")
     if result.get("status") != "sent" or not isinstance(provider_message_id, str) or not provider_message_id.strip():
@@ -133,7 +135,8 @@ def prepare_inbox_replies(
                    for x in (message_id, thread_id, evidence_ref)):
             results.append({"status": "blocked", "reason": "missing_provider_message_identity"})
             continue
-        match = match_thread(gmail.get_thread(thread_id))
+        thread = gmail.get_thread(thread_id)
+        match = match_thread(thread)
         campaign_id = match.get("campaign_id") if isinstance(match, dict) else None
         prospect_id = match.get("prospect_id") if isinstance(match, dict) else None
         created = register_inbound(
@@ -147,6 +150,14 @@ def prepare_inbox_replies(
             results.append({"message_id": message_id, "status": "already_drafted",
                             "draft_id": state.get("draft_id")})
             continue
+        if state and state.get("status") == "draft_pending":
+            mark_inbound_drafted(
+                db_path, account_id, message_id, state["draft_id"],
+                provider_verifier=provider_verifier,
+            )
+            results.append({"message_id": message_id, "status": "drafted_after_verification",
+                            "draft_id": state["draft_id"]})
+            continue
         if not created and (not state or state.get("status") != "received"):
             results.append({"message_id": message_id, "status": "already_processed"})
             continue
@@ -154,7 +165,6 @@ def prepare_inbox_replies(
             results.append({"message_id": message_id, "status": "needs_review",
                             "reason": "prospect_or_campaign_not_matched"})
             continue
-        thread = gmail.get_thread(thread_id)
         draft_data = build_reply(thread, match)
         if not isinstance(draft_data, dict):
             results.append({"message_id": message_id, "status": "needs_review",
@@ -174,6 +184,7 @@ def prepare_inbox_replies(
         if not isinstance(draft_id, str) or not draft_id.strip():
             results.append({"message_id": message_id, "status": "draft_outcome_unknown"})
             continue
+        record_inbound_draft_candidate(db_path, account_id, message_id, draft_id)
         mark_inbound_drafted(
             db_path, account_id, message_id, draft_id,
             provider_verifier=provider_verifier,

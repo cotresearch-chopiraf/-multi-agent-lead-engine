@@ -38,6 +38,11 @@ class AcquisitionControlTests(unittest.TestCase):
     def test_explicit_approval_and_empty_store_allow_reviewed_contact(self):
         self.assertIsNone(contact_block_reason(self.record, "email", self.db))
 
+    def test_approved_channel_without_endpoint_blocks(self):
+        item = dict(self.record, business_email=None)
+        self.assertEqual(contact_block_reason(item, "email", self.db),
+                         "approved_channel_endpoint_missing_or_unsupported")
+
     def test_campaign_mismatch_blocks(self):
         item = dict(self.record, contact_approval=dict(self.record["contact_approval"], campaign_id="other"))
         self.assertEqual(contact_block_reason(item, "email", self.db), "approval_campaign_mismatch")
@@ -73,7 +78,10 @@ class AcquisitionControlTests(unittest.TestCase):
         self.assertEqual(blocked[0]["reason"], "suppression_match_or_identity_unverifiable")
 
     def test_customer_transition_is_recorded(self):
-        item = dict(self.record, status="opportunity")
+        item = dict(self.record, status="opportunity", lifecycle_approval={
+            "approved_by": "director", "approved_at": "2026-12-18T12:00:00Z",
+            "decision": "won", "evidence_ref": "contract-123"
+        })
         updated = transition_status(self.db, item, "won", "operator", "contract signed")
         self.assertEqual(updated["status"], "won")
         history = lifecycle_history(self.db, "customer-1")
@@ -88,6 +96,11 @@ class AcquisitionControlTests(unittest.TestCase):
             transition_status(self.db, item, "won", "operator", "invalid jump")
         self.assertEqual(item["status"], "discovered")
         self.assertEqual(lifecycle_history(self.db, "customer-1"), [])
+
+    def test_terminal_decision_requires_human_evidence(self):
+        item = dict(self.record, status="opportunity")
+        with self.assertRaisesRegex(ValueError, "Human lifecycle approval"):
+            transition_status(self.db, item, "won", "agent", "no approval")
 
     def test_workforce_cannot_be_marked_won(self):
         candidate = dict(self.record, id="candidate-1", target_type="workforce",

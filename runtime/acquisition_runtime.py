@@ -21,6 +21,14 @@ REQUIRED = ("id", "workspace_id", "campaign_id", "target_type", "entity_kind",
 STATUSES = {"discovered", "researched", "enriched", "verified", "qualified", "review_needed",
             "rejected", "reviewed", "drafted", "approved", "contacted", "sent", "replied",
             "suppressed", "opted_out", "opportunity", "won", "lost"}
+CUSTOMER_STATUSES = {"discovered", "researched", "enriched", "verified", "qualified",
+                     "review_needed", "rejected", "reviewed", "drafted", "approved",
+                     "contacted", "sent", "replied", "suppressed", "opted_out",
+                     "opportunity", "won", "lost"}
+WORKFORCE_STATUSES = {"discovered", "researched", "enriched", "verified", "qualified",
+                      "review_needed", "rejected", "reviewed", "drafted", "approved",
+                      "contacted", "sent", "replied", "suppressed", "opted_out",
+                      "offered", "hired", "declined", "withdrawn"}
 CONTACT_STATUSES = {"unknown", "not_reviewed", "eligible_for_review", "approved",
                     "contacted", "replied", "suppressed", "opted_out"}
 VERIFICATION = {"unverified", "source_observed", "corroborated", "candidate_stated",
@@ -78,11 +86,27 @@ def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
         errors.append(f"{prefix}: customer record must not contain workforce_fit data")
     if target == "workforce" and record.get("customer_fit") is not None:
         errors.append(f"{prefix}: workforce record must not contain customer_fit data")
-    if not isinstance(record.get("status"), str) or record.get("status") not in STATUSES:
-        errors.append(f"{prefix}: unsupported lifecycle status '{record.get('status')}'")
+    allowed_statuses = CUSTOMER_STATUSES if target == "customer" else WORKFORCE_STATUSES
+    if not isinstance(record.get("status"), str) or record.get("status") not in allowed_statuses:
+        errors.append(f"{prefix}: unsupported {target or 'unknown'} lifecycle status '{record.get('status')}'")
     contact_status = record.get("contact_status")
     if contact_status is not None and (not isinstance(contact_status, str) or contact_status not in CONTACT_STATUSES):
         errors.append(f"{prefix}: invalid contact_status '{contact_status}'")
+    approval = record.get("contact_approval")
+    if approval is not None:
+        if not isinstance(approval, dict):
+            errors.append(f"{prefix}: contact_approval must be an object or null")
+        else:
+            for field in ("approved_by", "approved_at", "campaign_id"):
+                if not isinstance(approval.get(field), str) or not approval[field].strip():
+                    errors.append(f"{prefix}: contact_approval.{field} is required")
+            if not _is_iso_datetime(approval.get("approved_at")):
+                errors.append(f"{prefix}: contact_approval.approved_at must be ISO-8601 with timezone")
+            channels = approval.get("channels")
+            if not isinstance(channels, list) or not channels or any(
+                not isinstance(channel, str) or not channel.strip() for channel in channels
+            ):
+                errors.append(f"{prefix}: contact_approval.channels must be a non-empty string array")
     for field in ("business_email", "public_business_phone", "location", "professional_summary"):
         value = record.get(field)
         if value is not None and not isinstance(value, str):

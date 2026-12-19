@@ -82,7 +82,8 @@ class OutreachPolicyTests(unittest.TestCase):
     def test_failed_provider_send_releases_reserved_slot(self):
         self.configure(limit=1)
         self.reserve("first")
-        fail_send(self.db, self.account, "first", "provider-error-confirmed")
+        fail_send(self.db, self.account, "first", "provider-error-confirmed",
+                  provider_verifier=provider_ok)
         self.assertEqual(self.reserve("second")["status"], "reserved")
 
     def test_duplicate_message_key_cannot_be_reserved_twice(self):

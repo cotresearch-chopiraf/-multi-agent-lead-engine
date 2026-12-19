@@ -9,7 +9,7 @@ This is a focused acquisition system, not a universal assistant. Skills define r
 
 ## Layers
 1. **Workspace** — the current business/project's confirmed acquisition objective, offer or role, target profile, geography, exclusions, language, and permitted channels.
-2. **Campaign** — one dated objective with target type, source plan, qualification rubric, volume cap, and review policy.
+2. **Campaign** — one dated objective with target type, source plan, qualification rubric, and review policy. Sending limits are configured by the deployment owner per sending account, not hardcoded in skills or campaign templates.
 3. **Discovery and evidence** — candidate records, source URLs, observation timestamps, evidence excerpts, and verification status.
 4. **Qualification** — customer-fit criteria for commercial prospects; job-related criteria for workforce candidates. Never reuse one scorecard for both.
 5. **Engagement** — tailored drafts, follow-up queue, reply classification, and human approval gates.
@@ -28,4 +28,4 @@ Each campaign belongs to exactly one workspace and has an explicit `target_type`
 No single search provider is mandatory. Prefer capabilities already available in the host agent, official websites, permitted public directories, and user-provided CSV/XLSX files. Apify is frozen/disabled for the current MVP. Do not activate paid scraping APIs or substitute providers without explicit approval. If no suitable discovery capability exists, report the limitation and offer import/manual research rather than pretending to have searched.
 
 ## Human approval gates
-Human approval is required before sending messages, contacting candidates, publishing job ads, initiating paid data collection, exporting personal data, or making hiring/commercial commitments. Default mode is research and drafting only.
+First-touch automation may run only for an explicitly owner-enabled campaign with a configured account-specific limit/window, shared counter, complete Sent-mailbox reconciliation, suppression checks, and a real pause control enforced at send time. Incoming replies remain drafts for the user to send. Contact-list export never triggers sending. Publishing job ads, paid data collection, and hiring/commercial commitments require their own explicit owner authorization.

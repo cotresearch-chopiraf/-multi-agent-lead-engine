@@ -68,6 +68,6 @@ class NativeSkillPackageTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as directory:
    path=Path(directory)/"acquisition-engine.skill"; builder.build_manus(path)
    with zipfile.ZipFile(path) as archive: names=set(archive.namelist())
-   for item in ("skills/packs/lead-generation/lead-discovery/SKILL.md","skills/packs/lead-generation/company-research/SKILL.md","skills/packs/lead-generation/google-maps-prospecting/SKILL.md"):
+   for item in ("skills/packs/lead-generation/lead-discovery/SKILL.md","skills/packs/lead-generation/company-research/SKILL.md","skills/packs/lead-generation/google-maps-prospecting/SKILL.md","schemas/lead.schema.json"):
     self.assertIn(item,names)
 if __name__=="__main__": unittest.main()

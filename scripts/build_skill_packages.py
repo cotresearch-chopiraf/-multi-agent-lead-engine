@@ -95,6 +95,7 @@ def build_manus(output:Path)->Path:
  shutil.copytree(ROOT/"skills"/"packs"/"lead-generation",staging/"skills"/"packs"/"lead-generation")
  shutil.copytree(ROOT/"runtime",staging/"runtime")
  (staging/"schemas").mkdir(); shutil.copy2(ROOT/"schemas"/"prospect.schema.json",staging/"schemas"/"prospect.schema.json")
+ shutil.copy2(ROOT/"schemas"/"lead.schema.json",staging/"schemas"/"lead.schema.json")
  with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED) as archive:
   for path in sorted(staging.rglob("*")):
    if path.is_file(): archive.write(path,path.relative_to(staging).as_posix())

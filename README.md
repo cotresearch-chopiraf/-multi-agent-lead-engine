@@ -58,7 +58,7 @@ The optional Python runtime validates evidence-backed JSON records, exports spre
 
 ## Human control
 
-Research, enrichment, scoring, drafts, and recommendations may be prepared within the available permissions. Sending messages, publishing, purchases, paid services, or consequential account actions require explicit approval. Contact status and opt-outs must be respected.
+Research, enrichment, qualification, and drafts may be prepared within the available permissions. No external messages are sent. In the current runtime, contact eligibility and contact-event recording are hard-blocked because a trusted host-side human-approval verifier is not yet implemented; agent-supplied approval fields cannot unlock the gate. Publishing, purchases, paid services, and consequential account actions remain separately approval-gated. Contact status and opt-outs must be respected.
 
 ## Portability
 

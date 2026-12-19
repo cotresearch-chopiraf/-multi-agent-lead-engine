@@ -149,8 +149,13 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "channel_not_approved"
     if record.get("contact_status") != "approved":
         return "contact_status_not_approved"
-    if suppression_matches(db_path, record):
-        return "suppression_match_or_identity_unverifiable"
+    if not Path(db_path).is_file():
+        return "suppression_store_unavailable"
+    try:
+        if suppression_matches(db_path, record):
+            return "suppression_match_or_identity_unverifiable"
+    except (OSError, sqlite3.Error):
+        return "suppression_store_unavailable"
     return None
 
 

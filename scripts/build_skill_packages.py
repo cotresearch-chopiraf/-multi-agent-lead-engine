@@ -9,10 +9,10 @@ PACK=ROOT/"skills"/"packs"/"acquisition-engine"
 NATIVE_ROOTS=(ROOT/".agents"/"skills",ROOT/".claude"/"skills")
 SKILLS={
  "acquisition-engine":"acquisition-orchestrator",
- "acquisition-customer-research":"customer-research",
- "acquisition-workforce-sourcing":"workforce-sourcing",
- "acquisition-professional-research":"professional-research",
- "acquisition-target-qualification":"target-qualification",
+ "acquisition-customer-research":"acquisition-customer-research",
+ "acquisition-workforce-sourcing":"acquisition-workforce-sourcing",
+ "acquisition-professional-research":"acquisition-professional-research",
+ "acquisition-target-qualification":"acquisition-target-qualification",
  "acquisition-outreach":"acquisition-outreach",
  "acquisition-records":"acquisition-records",
  "acquisition-analytics":"acquisition-analytics",
@@ -80,7 +80,6 @@ REWRITES={
  "acquisition-customer-research":(
   ("../EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("../RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
-  ("../acquisition-orchestrator/SKILL.md","../acquisition-engine/SKILL.md"),
   ("../../lead-generation/lead-discovery/SKILL.md","references/lead-generation/lead-discovery/SKILL.md"),
   ("../../lead-generation/company-research/SKILL.md","references/lead-generation/company-research/SKILL.md"),
   ("../../lead-generation/google-maps-prospecting/SKILL.md","references/lead-generation/google-maps-prospecting/SKILL.md"),

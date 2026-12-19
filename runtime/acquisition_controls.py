@@ -149,6 +149,11 @@ def contact_block_reason(record: dict, channel: str, db_path: str | Path) -> str
         return "approval_campaign_mismatch"
     if channel not in approval.get("channels", []):
         return "channel_not_approved"
+    endpoint_fields = {"email": "business_email", "phone": "public_business_phone",
+                       "linkedin": "public_professional_url", "website": "website"}
+    endpoint = endpoint_fields.get(channel)
+    if endpoint is None or not isinstance(record.get(endpoint), str) or not record[endpoint].strip():
+        return "approved_channel_endpoint_missing_or_unsupported"
     if record.get("contact_status") != "approved":
         return "contact_status_not_approved"
     if not Path(db_path).is_file():
@@ -178,6 +183,21 @@ def transition_status(db_path: str | Path, record: dict, new_status: str,
         raise ValueError(f"Illegal {record['target_type']} transition: {old} -> {new_status}")
     if new_status in {"contacted", "sent"}:
         raise ValueError("Contact states require the separate contact approval gate")
+    decision_states = {"approved", "rejected", "opportunity", "won", "lost",
+                       "offered", "hired", "declined", "withdrawn"}
+    if new_status in decision_states:
+        decision = record.get("lifecycle_approval")
+        if not isinstance(decision, dict) or decision.get("decision") != new_status:
+            raise ValueError(f"Human lifecycle approval for '{new_status}' is required")
+        if not all(isinstance(decision.get(k), str) and decision[k].strip()
+                   for k in ("approved_by", "approved_at", "evidence_ref")):
+            raise ValueError("Lifecycle approval requires approver, timestamp, and evidence_ref")
+        try:
+            approved_at = datetime.fromisoformat(decision["approved_at"].replace("Z", "+00:00"))
+            if approved_at.tzinfo is None:
+                raise ValueError
+        except ValueError:
+            raise ValueError("Lifecycle approval timestamp must be ISO-8601 with timezone")
     with _connect(db_path) as db:
         db.execute("INSERT INTO lifecycle_events "
                    "(record_id,target_type,from_status,to_status,actor,reason,occurred_at) "

@@ -28,7 +28,8 @@ CUSTOMER_STATUSES = {"discovered", "researched", "enriched", "verified", "qualif
 WORKFORCE_STATUSES = {"discovered", "researched", "enriched", "verified", "qualified",
                       "review_needed", "rejected", "reviewed", "drafted", "approved",
                       "contacted", "sent", "replied", "suppressed", "opted_out",
-                      "offered", "hired", "declined", "withdrawn"}
+                      "interviewing", "offered", "hired", "declined", "withdrawn"}
+ALLOWED_FIELDS = {"id", "workspace_id", "campaign_id", "target_type", "entity_kind", "display_name", "website", "public_professional_url", "business_email", "public_business_phone", "location", "professional_summary", "customer_fit", "workforce_fit", "status", "contact_status", "sources", "created_at", "updated_at", "contact_approval", "lifecycle_approval", "suppression_reason"}
 CONTACT_STATUSES = {"unknown", "not_reviewed", "eligible_for_review", "approved",
                     "contacted", "replied", "suppressed", "opted_out"}
 SUPPORTED_CONTACT_CHANNELS = {"email", "phone", "linkedin", "website"}
@@ -68,8 +69,13 @@ def _valid_url(value: Any) -> bool:
 
 
 def validate_record(record: dict[str, Any], index: int = 0) -> list[str]:
-    errors: list[str] = []
     prefix = f"record[{index}]"
+    if not isinstance(record, dict):
+        return [f"{prefix}: record must be an object"]
+    errors: list[str] = []
+    unknown = set(record) - ALLOWED_FIELDS
+    if unknown:
+        errors.append(f"{prefix}: unknown properties are not allowed: {sorted(unknown)}")
     for field in REQUIRED:
         if field not in record or record[field] is None or record[field] == "":
             errors.append(f"{prefix}: missing required field '{field}'")

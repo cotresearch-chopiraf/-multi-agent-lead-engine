@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -91,6 +92,24 @@ class AcquisitionControlTests(unittest.TestCase):
         item["status"] = "qualified"
         with self.assertRaisesRegex(ValueError, "Direct status edits"):
             save_record(self.db, item)
+
+    def test_sqlite_blocks_direct_status_and_history_mutation(self):
+        connection = sqlite3.connect(str(self.db))
+        try:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "status changes require a lifecycle event"):
+                connection.execute(
+                    "UPDATE prospects SET status='researched' WHERE workspace_id='ws-a' AND id='customer-1'"
+                )
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                connection.execute("UPDATE lifecycle_events SET reason='forged' WHERE record_id='customer-1'")
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
+                connection.execute("DELETE FROM lifecycle_events WHERE record_id='customer-1'")
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "new records must start"):
+                connection.execute(
+                    "INSERT INTO prospects VALUES ('ws-a','forged','camp-a','customer','won','{}','now')"
+                )
+        finally:
+            connection.close()
 
     def test_lifecycle_transition_updates_persistent_record(self):
         item = self.stored_record()

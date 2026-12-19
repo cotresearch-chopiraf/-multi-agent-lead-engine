@@ -292,6 +292,23 @@
               "won",
               "lost"
             ]
+          },
+          "lifecycle_approval": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "opportunity",
+                  "won",
+                  "lost"
+                ]
+              }
+            }
           }
         }
       }
@@ -337,6 +354,24 @@
               "declined",
               "withdrawn"
             ]
+          },
+          "lifecycle_approval": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "offered",
+                  "hired",
+                  "declined",
+                  "withdrawn"
+                ]
+              }
+            }
           }
         }
       }

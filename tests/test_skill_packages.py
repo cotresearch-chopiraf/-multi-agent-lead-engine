@@ -15,10 +15,10 @@ class NativeSkillPackageTests(unittest.TestCase):
     path=root/name/"SKILL.md"
     with self.subTest(root=root,skill=name):
      self.assertTrue(path.is_file(),f"Missing {path}")
-     content=path.read_text(encoding="utf-8"); self.assertTrue(content.startswith("---\\n"))
-     fm=content.split("---\\n",2)[1]
-     self.assertRegex(fm,r"(?m)^name:\\s*[^\\s]+$"); self.assertRegex(fm,r"(?m)^description:\\s*.+$")
-     self.assertRegex(fm,r"(?m)^version:\\s*.+$")
+     content=path.read_text(encoding="utf-8"); self.assertTrue(content.startswith("---\n"))
+     fm=content.split("---\n",2)[1]
+     self.assertRegex(fm,r"(?m)^name:\s*[^\s]+$"); self.assertRegex(fm,r"(?m)^description:\s*.+$")
+     self.assertRegex(fm,r"(?m)^version:\s*.+$")
  def test_generated_skill_content_matches_declared_rewrites(self):
   for root in NATIVE_ROOTS:
    for name in builder.SKILLS:
@@ -44,7 +44,7 @@ class NativeSkillPackageTests(unittest.TestCase):
       self.assertTrue(generated.is_file(),f"Missing generated dependency {generated}")
       self.assertEqual(generated.read_bytes(),(ROOT/source).read_bytes())
  def test_all_relative_markdown_links_resolve_inside_native_packages(self):
-  pattern=re.compile(r"!?\\[[^\\]]*\\]\\(([^)]+)\\)")
+  pattern=re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
   for root in NATIVE_ROOTS:
    for md in root.rglob("*.md"):
     for target in pattern.findall(md.read_text(encoding="utf-8")):
@@ -54,7 +54,7 @@ class NativeSkillPackageTests(unittest.TestCase):
      with self.subTest(root=root,file=md,target=target):
       self.assertTrue(resolved.is_relative_to(root.resolve())); self.assertTrue(resolved.exists(),f"Broken Markdown link: {md} -> {target}")
  def test_backtick_file_paths_resolve_inside_native_packages(self):
-  token_pattern=re.compile(r"(?<!`)`([^`\\n]+)`(?!`)")
+  token_pattern=re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
   path_suffixes=(".md",".json",".py",".yaml",".yml",".csv",".toml",".sh",".txt")
   for root in NATIVE_ROOTS:
    for md in root.rglob("*.md"):

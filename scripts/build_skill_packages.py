@@ -37,29 +37,35 @@ DEPENDENCIES={
  "acquisition-workforce-sourcing":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
-  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
  "acquisition-professional-research":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
-  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
  "acquisition-target-qualification":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
-  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
  "acquisition-outreach":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
-  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md")),
+  ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("schemas/prospect.schema.json","references/schemas/prospect.schema.json")),
  "acquisition-records":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
   ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("schemas/prospect.schema.json","references/schemas/prospect.schema.json"),
   ("schemas/prospect.schema.json","references/prospect.schema.json"),
   ("runtime/README.md","references/runtime/README.md")),
  "acquisition-analytics":(
   ("skills/packs/acquisition-engine/EXECUTION-CONTRACT.md","references/EXECUTION-CONTRACT.md"),
   ("skills/packs/acquisition-engine/RESEARCH-AND-DATA-GOVERNANCE.md","references/RESEARCH-AND-DATA-GOVERNANCE.md"),
   ("skills/packs/acquisition-engine/customer-research/INSTAGRAM-PROSPECTING.md","references/customer-research/INSTAGRAM-PROSPECTING.md"),
+  ("schemas/prospect.schema.json","references/schemas/prospect.schema.json"),
   ("runtime/README.md","references/runtime/README.md")),
 }
 # Exact substitutions only; never infer a path.

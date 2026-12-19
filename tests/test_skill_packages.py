@@ -22,6 +22,12 @@ class NativeSkillPackageTests(unittest.TestCase):
     self.assertTrue(required.issubset(declared),f"{name} missing mandatory package dependencies: {sorted(required-declared)}")
     self.assertIn("EXECUTION-CONTRACT.md",content)
     self.assertIn("RESEARCH-AND-DATA-GOVERNANCE.md",content)
+ def test_every_canonical_skill_bundles_contract_schema_reference(self):
+  required=("schemas/prospect.schema.json","references/schemas/prospect.schema.json")
+  for name in builder.SKILLS:
+   declared=set(builder.DEPENDENCIES.get(name,()))
+   with self.subTest(skill=name):
+    self.assertIn(required,declared,f"{name} must bundle the prospect schema at the path referenced by the execution contract")
  def test_native_skill_directories_exist_and_have_frontmatter(self):
   for root in NATIVE_ROOTS:
    for name in builder.SKILLS:

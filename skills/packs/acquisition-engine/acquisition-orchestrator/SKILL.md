@@ -36,7 +36,7 @@ Do not require a workspace ID or campaign ID; create them internally when absent
 7. **Normalize:** create one record per distinct organization/person; deduplicate conservatively and retain provenance.
 8. **Qualify:** load only the target-specific rubric. Assess each explicit criterion; unsupported values remain unknown. No numeric score without approved weights/thresholds.
 9. **Review:** flag identity ambiguity, conflicting evidence, sensitive-data risk, weak source coverage, and borderline fit.
-10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled by default and requires separate explicit campaign-specific approval.
+10. **Prepare engagement:** create truthful drafts only when useful and permitted. Sending is disabled. This runtime currently has no trusted host-side approval verifier, so contact eligibility and contact-event recording remain hard-blocked even if agent-controlled record fields claim approval. Keep work to research and drafts; do not prepare contact-ready exports or attempt sending.
 11. **Persist/export:** write to available approved storage or create CSV/JSON output. If persistence/export tools are missing, return the best available structured result and state the limitation.
 12. **Report:** provide counts by lifecycle stage, source manifest, records, evidence gaps, actions completed, actions not taken, and next useful step.
 
